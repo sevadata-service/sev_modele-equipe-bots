@@ -1,6 +1,9 @@
+.DS_Store
 Work/*-handoff.md
 Work/*-handoff.prev.md
 Work/*-rapport-securite.md
+Work/*-consigne-*.md
+Work/*-proposition-*.md
 .env
 .env.*
 !.env.example

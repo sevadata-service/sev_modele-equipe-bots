@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Fournitures à commander (exemple)</title>
+<!--
+  Exemple du modèle sev_modele-equipe-bots.
+  Une seule page, sans installation, sans réseau. Toutes les données sont inventées.
+  Règles (voir la fonction calcule) :
+  - Épuisé : stock à 0.
+  - Bas    : stock inférieur ou égal au minimum, ou une seule unité restante.
+  - OK     : dans les autres cas.
+  - À commander : cible moins stock, au moins 1, pour Épuisé et Bas ; 0 pour OK. Une quantité saisie à la main l'emporte.
+  Les prix sont comptés en centimes, pour que les totaux tombent juste.
+-->
+<style>
+:root{color-scheme:light dark;--fond:#eef3f1;--carte:#fff;--encre:#14231f;--doux:#566a64;--trait:#d3deda;--bord:#7c918a;--vert:#1b7350;--ambre:#955400;--rouge:#b3261e;--vert-f:#dcefe5;--ambre-f:#fbe9cd;--rouge-f:#fbdedb;--barre:#14231f;--barre-encre:#f1f7f4}
+@media (prefers-color-scheme:dark){:root{--fond:#0e1815;--carte:#16231f;--encre:#e4eeea;--doux:#9db1aa;--trait:#2a3b35;--bord:#6d837b;--vert:#6bd0a1;--ambre:#f2b560;--rouge:#ff9a90;--vert-f:#173a2b;--ambre-f:#3d2c10;--rouge-f:#46201d;--barre:#22352f;--barre-encre:#f1f7f4}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+.page{max-width:1060px;margin:0 auto;padding:36px 20px 32px}
+h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.intro{margin:8px 0 26px;color:var(--doux);max-width:62ch}
+.outils{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.filtres{display:flex;flex-wrap:wrap;gap:6px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.filtre{background:none;border:1px solid transparent;border-radius:8px;padding:7px 11px;color:var(--doux)}
+.filtre:hover{color:var(--encre)}
+.filtre[aria-pressed=true]{background:var(--carte);border-color:var(--bord);color:var(--encre);font-weight:600}
+input{background:var(--carte);border:1px solid var(--bord);border-radius:7px;padding:7px 9px;min-width:0}
+#q{width:230px;max-width:100%}
+:focus-visible{outline:3px solid var(--vert);outline-offset:2px}
+#msg{min-height:1.45em;margin:0 0 8px;color:var(--rouge);font-weight:600}
+table{width:100%;border-collapse:collapse;background:var(--carte);border-radius:12px;overflow:hidden}
+th{text-align:left;font-size:14px;font-weight:600;color:var(--doux);padding:12px 10px;border-bottom:1px solid var(--trait)}
+td{padding:11px 10px;border-bottom:1px solid var(--trait);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{padding-left:18px}th:last-child,td:last-child{padding-right:18px}
+.d{text-align:right}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+td input{width:62px;text-align:right;font-variant-numeric:tabular-nums}
+td input.prix{width:74px}
+.nom{font-weight:600;overflow-wrap:anywhere}
+.jauge{position:relative;height:6px;width:130px;max-width:100%;margin-top:7px;border-radius:3px;background:var(--trait)}
+.jauge i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--c)}
+.jauge b{position:absolute;top:-3px;height:12px;width:2px;background:var(--encre)}
+.etat{display:inline-block;padding:3px 10px;border-radius:6px;font-size:14.5px;font-weight:600;color:var(--c);background:var(--f)}
+.pourquoi{display:block;font-size:14px;color:var(--doux);margin-top:3px}
+[data-e="Épuisé"]{--c:var(--rouge);--f:var(--rouge-f)}[data-e=Bas]{--c:var(--ambre);--f:var(--ambre-f)}[data-e=OK]{--c:var(--vert);--f:var(--vert-f)}
+.auto{display:block;margin:3px 0 0 auto;border:0;background:none;padding:2px 0;font-size:14px;color:var(--doux);text-decoration:underline}
+.vide{padding:26px 18px;color:var(--doux)}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600;padding:6px 0;width:fit-content}
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding-top:8px}
+form label{display:grid;gap:4px;font-size:14.5px;color:var(--doux);width:92px}
+form label input{color:var(--encre);width:100%}
+form label.large{width:220px}
+form button{border:0;border-radius:8px;background:var(--encre);color:var(--fond);font-weight:600;padding:9px 16px}
+#total{position:sticky;bottom:0;background:var(--barre);color:var(--barre-encre)}
+#total div{max-width:1060px;margin:0 auto;padding:14px 38px 14px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 20px;font-size:17px}
+#total strong{font-size:26px;font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+ .page{padding:26px 16px}
+ #q{width:100%}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ table,tbody{display:block;background:none;border-radius:0}
+ tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;background:var(--carte);border-radius:12px;padding:16px;margin-bottom:10px}
+ td,td:first-child,td:last-child{display:block;padding:0;border:0;text-align:left}
+ .d{text-align:left}
+ td.c-nom,td.c-etat{grid-column:span 2}
+ td.c-qte,td.c-tot{grid-column:span 2}
+ td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--doux);margin-bottom:3px}
+ td input,td input.prix{width:100%;text-align:left}
+ td.c-qte input{width:80px}
+ .auto{margin:3px 0 0}
+ td.vide{grid-column:1/-1}
+ form label{width:calc(50% - 6px)}form label.large{width:100%}
+ #total div{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Fournitures à commander</h1>
+  <p class="intro">Change un stock : l'état, la quantité et le total se recalculent. Données inventées ; tout revient au départ quand tu recharges la page.</p>
+  <div class="outils">
+    <div class="filtres" id="filtres" role="group" aria-label="Filtrer par état"></div>
+    <input type="search" id="q" placeholder="Rechercher un article" aria-label="Rechercher un article" autocomplete="off">
+  </div>
+  <p id="msg" role="alert"></p>
+  <table>
+    <thead><tr><th scope="col">Article</th><th scope="col">État</th><th scope="col" class="d">Stock</th><th scope="col" class="d">Minimum</th><th scope="col" class="d">Cible</th><th scope="col" class="d">Prix (€)</th><th scope="col" class="d">À commander</th><th scope="col" class="d">Total</th></tr></thead>
+    <tbody id="lignes"></tbody>
+  </table>
+  <details>
+    <summary>Ajouter un article</summary>
+    <form id="ajout" autocomplete="off" novalidate>
+      <label class="large">Nom<input name="nom" maxlength="60"></label>
+      <label>Stock<input name="stock" inputmode="numeric" value="0"></label>
+      <label>Minimum<input name="min" inputmode="numeric" value="1"></label>
+      <label>Cible<input name="cible" inputmode="numeric" value="1"></label>
+      <label>Prix (€)<input name="prix" inputmode="decimal" value="0,00"></label>
+      <button>Ajouter</button>
+    </form>
+  </details>
+</div>
+<div id="total" role="status"><div><span id="nb"></span><strong id="somme"></strong></div></div>
+
+<script>
+"use strict";
+// Données inventées. prix = centimes ; manuel = quantité saisie à la main, ou null.
+const articles = [
+  ["Papier toilette", 0, 4, 12, 50],
+  ["Savon", 2, 2, 6, 150],
+  ["Café", 5, 3, 8, 400],
+  ["Éponges", 1, 0, 5, 80],
+  ["Sacs poubelle", 3, 5, 10, 20],
+  ["Ampoules", 4, 2, 4, 200]
+].map(([nom, stock, min, cible, prix], id) => ({ id, nom, stock, min, cible, prix, manuel: null }));
+
+const RANG = { "Épuisé": 0, "Bas": 1, "OK": 2 };
+const NOMS = { stock: "Le stock", min: "Le minimum", cible: "La cible", prix: "Le prix", manuel: "La quantité" };
+const $ = id => document.getElementById(id);
+let filtre = "Tous";
+
+function calcule(a) {
+  const etat = a.stock === 0 ? "Épuisé" : a.stock <= a.min || a.stock === 1 ? "Bas" : "OK";
+  const pourquoi = etat === "Épuisé" ? "Plus rien en stock"
+    : etat === "OK" ? "" : a.stock === 1 ? "Il n'en reste qu'un" : a.stock === a.min ? "Au minimum" : "Sous le minimum";
+  const conseil = etat === "OK" ? 0 : Math.max(1, a.cible - a.stock);
+  const qte = a.manuel ?? conseil;
+  return { ...a, etat, pourquoi, qte, total: qte * a.prix };
+}
+
+// Renvoie un nombre entier (des centimes pour un prix), ou null si la saisie est refusée.
+function lis(champ, texte) {
+  const t = texte.trim().replace(",", ".");
+  if (!(champ === "prix" ? /^\d{1,5}(\.\d{1,2})?$/ : /^\d{1,4}$/).test(t)) return null;
+  return champ === "prix" ? Math.round(Number(t) * 100) : Number(t);
+}
+const refus = champ => NOMS[champ] + (champ === "prix"
+  ? " doit être un nombre positif, comme 1,50." : " doit être un nombre entier, 0 ou plus.");
+const saisi = (champ, v) => champ === "prix" ? (v / 100).toFixed(2).replace(".", ",") : String(v);
+const euros = c => (c / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+const simple = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// textContent et non innerHTML : un nom comme <b>test</b> s'affiche tel quel.
+function el(balise, attributs, ...enfants) {
+  const e = document.createElement(balise);
+  for (const [k, v] of Object.entries(attributs || {})) k === "text" ? e.textContent = v : e.setAttribute(k, v);
+  e.append(...enfants);
+  return e;
+}
+
+function champ(a, nom, valeur) {
+  const i = el("input", { inputmode: nom === "prix" ? "decimal" : "numeric", autocomplete: "off", "data-k": a.id + nom,
+    "aria-label": NOMS[nom].replace(/^L[ea] /, "") + ", " + a.nom, class: nom, value: saisi(nom, valeur) });
+  i.addEventListener("change", () => {
+    const v = lis(nom, i.value);
+    $("msg").textContent = v === null ? a.nom + " : " + refus(nom).replace(/^L/, "l") + " Rien n'a changé." : "";
+    if (v !== null) articles.find(x => x.id === a.id)[nom] = v;
+    setTimeout(affiche);  // après le changement de case, pour garder le curseur au bon endroit
+  });
+  i.addEventListener("input", () => { $("msg").textContent = ""; });
+  i.addEventListener("keydown", e => { if (e.key === "Enter") i.blur(); });
+  return i;
+}
+
+function ligne(a) {
+  const max = Math.max(a.cible, a.stock, a.min, 1);
+  const barre = el("i"), repere = el("b");
+  barre.style.width = 100 * a.stock / max + "%";
+  repere.style.left = `min(${100 * a.min / max}%, calc(100% - 2px))`;
+  const qte = el("td", { class: "d c-qte", "data-l": "À commander" }, champ(a, "manuel", a.qte));
+  if (a.manuel !== null) {
+    const b = el("button", { type: "button", class: "auto", text: "Remettre le calcul", "data-k": a.id + "auto" });
+    b.addEventListener("click", () => { articles.find(x => x.id === a.id).manuel = null; affiche(); });
+    qte.append(b);
+  }
+  return el("tr", { "data-e": a.etat },
+    el("td", { class: "c-nom" }, el("span", { class: "nom", text: a.nom }),
+      el("div", { class: "jauge", "aria-hidden": "true", title: "Stock par rapport à la cible ; le trait marque le minimum" }, barre, repere)),
+    el("td", { class: "c-etat" }, el("span", { class: "etat", text: a.etat }), el("span", { class: "pourquoi", text: a.pourquoi })),
+    el("td", { class: "d", "data-l": "Stock" }, champ(a, "stock", a.stock)),
+    el("td", { class: "d", "data-l": "Minimum" }, champ(a, "min", a.min)),
+    el("td", { class: "d", "data-l": "Cible" }, champ(a, "cible", a.cible)),
+    el("td", { class: "d", "data-l": "Prix (€)" }, champ(a, "prix", a.prix)),
+    qte,
+    el("td", { class: "d num c-tot", "data-l": "Total", text: euros(a.total) }));
+}
+
+function affiche() {
+  const actif = document.activeElement?.dataset?.k;
+  const tous = articles.map(calcule).sort((a, b) => RANG[a.etat] - RANG[b.etat]);  // à état égal, l'ordre de départ reste
+  const q = simple($("q").value.trim());
+  const vus = tous.filter(a => (filtre === "Tous" || a.etat === filtre) && simple(a.nom).includes(q));
+  $("lignes").replaceChildren(...(vus.length ? vus.map(ligne)
+    : [el("tr", {}, el("td", { colspan: 8, class: "vide", text: "Aucun article ne correspond. Change le filtre ou la recherche." }))]));
+  $("filtres").replaceChildren(...["Tous", ...Object.keys(RANG)].map(f => {
+    const n = f === "Tous" ? tous.length : tous.filter(a => a.etat === f).length;
+    const b = el("button", { type: "button", class: "filtre", "aria-pressed": f === filtre, "data-k": "f" + f, text: `${f} (${n})` });
+    b.addEventListener("click", () => { filtre = f; affiche(); });
+    return b;
+  }));
+  // Le total compte tous les articles, même ceux que le filtre cache.
+  const aCommander = tous.filter(a => a.qte > 0), n = aCommander.length;
+  $("nb").textContent = n === 0 ? "Rien à commander" : `${n} article${n > 1 ? "s" : ""} à commander`;
+  $("somme").textContent = euros(aCommander.reduce((s, a) => s + a.total, 0));
+  if (actif) document.querySelector(`[data-k="${actif}"]`)?.focus();
+}
+
+$("q").addEventListener("input", affiche);
+$("ajout").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, a = { id: articles.length, nom: f.elements.nom.value.trim(), manuel: null };
+  let erreur = a.nom ? "" : "Donne un nom à l'article.";
+  if (!erreur && articles.some(x => simple(x.nom) === simple(a.nom))) erreur = a.nom + " est déjà dans la liste.";
+  for (const c of ["stock", "min", "cible", "prix"]) {
+    a[c] = lis(c, f.elements[c].value);
+    if (!erreur && a[c] === null) erreur = refus(c);
+  }
+  $("msg").textContent = erreur && erreur + " Rien n'a été ajouté.";
+  if (erreur) { $("msg").scrollIntoView({ block: "center" }); return; }
+  articles.push(a);
+  f.reset(); filtre = "Tous"; $("q").value = "";
+  affiche();
+});
+affiche();
+</script>
+</body>
+</html>
