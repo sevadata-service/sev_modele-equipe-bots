@@ -31,3 +31,9 @@ Les fichiers que le guide demande de télécharger sont dans `docs/methode/`, et
 ## Sources
 
 Le kit s'inspire de travaux d'autres auteurs, dont [claude-mastery](https://github.com/naiersaidane/claude-mastery) et [agentic-squad](https://github.com/yoanbernabeu/agentic-squad) (licence MIT). La liste complète est dans l'onglet « Sources » du guide.
+
+## Licence
+
+[MIT](LICENSE) : tu peux utiliser, modifier et partager ce kit, à condition de garder la mention de licence. Il est fourni sans garantie.
+
+Elle ne couvre que le contenu propre à ce dépôt. Les vidéos, posts, outils et dépôts cités dans « Sources » restent à leurs auteurs, avec leurs propres conditions.
