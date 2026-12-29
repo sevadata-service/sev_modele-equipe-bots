@@ -2,10 +2,12 @@
 
 > **Une méthode, deux modes.** Le cycle est le même : cadrer, planifier, exécuter, vérifier, livrer. Le [tronc commun](#tronc-commun--règles-des-deux-modes) vaut partout, seul l'outillage change.
 >
-> - **Mode Orca** : cette Bible est une liste de questions, à parcourir avant `/cadre` (§0 à §4) et avant la mise en ligne (§10). Pas de `BIBLE.md` à créer : les réponses vont dans `docs/PRD.md` et `docs/PLAN.md`, qui font foi. Guide : [sev-kit2Survie-Orca.md](../Output/sev-kit2Survie-Orca.md).
+> - **Mode Orca** : cette Bible est une liste de questions, à parcourir avant `/cadre` (§0 à §4) et avant la mise en ligne (§10). Pas de `BIBLE.md` à créer : les réponses vont dans `docs/PRD.md` et `docs/PLAN.md`, qui font foi (en Léger, `docs/PLAN.md` seul ; en Draft et Express, aucun document). Guide : [guide pas à pas](sev-kit2Survie-Orca-v2-pas-a-pas.md).
 > - **Mode solo** (sans Orca) : modèle à copier dans le dossier du projet (`BIBLE.md`), rempli avec le skill `sev-boost-tes-proj`.
 >
-> Chaque section indique sa **porte de sortie** : tant qu'elle n'est pas remplie, on ne passe pas à la phase suivante. Contexte et tips : [bonnes-pratiques-projet.md](bonnes-pratiques-projet.md). Les liens marchent depuis ce dossier, pas depuis une copie dans un projet.
+> Chaque section indique sa **porte de sortie** : tant qu'elle n'est pas remplie, on ne passe pas à la phase suivante.
+>
+> Équipe de bots Orca : Version 3.2 du 29/12/2026.
 >
 > Statut : `Phase en cours : 0-Setup` · Dernière revue : AAAA-MM-JJ · Porteur : …
 
@@ -13,17 +15,18 @@
 
 | # | Règle | Mode Orca | Mode solo |
 |---|---|---|---|
-| 1 | **Classe de sensibilité fixée au démarrage**, par toi seul. Rien d'écrit ou un doute = **sensible** : Claude ou modèle local uniquement | Le Foreman te la demande | Le skill te la demande |
+| 1 | **Classe de confidentialité annoncée au démarrage** : non confidentiel (par défaut), confidentiel, ou confidentiel + anonymisation. Un doute = **confidentiel** : Claude ou modèle local uniquement ; toi seul reviens en arrière. Données personnelles ou de client : toujours Claude ou local. Z Code sur du confidentiel : seulement avec anonymisation. Elle n'est pas encore construite : d'ici là, elle vaut « confidentiel » et rien ne part | Le Foreman te questionne, puis l'annonce ; `bots/envoi-externe.sh` refuse tout envoi avant l'annonce | Le skill te la demande |
 | 2 | **Un handoff par projet** : `Work/<projet>-handoff.md`, classe en tête, version d'avant en `.prev.md`. Il décrit un état passé : le vérifier sur le disque avant d'agir | Réécrit par le Foreman | Réécrit par le skill après chaque étape |
 | 3 | **Contexte choisi avant de coder** : 8 fichiers au plus par phase, en plus du handoff. Un contrôle peut toujours en lire davantage | Un bloc par bot et par phase | Un bloc par phase |
-| 4 | **Sécurité dès le cadrage** : (a) exigences avant le plan, (b) revue du code, (c) attaque en local avec de faux comptes, avec la [liste OWASP](#contrôle-sécurité--owasp-top-10-2025) ci-dessous. Faille haute ou critique = on ne livre pas | Bot Contrôle : (a) une fois au cadrage, (b) et (c) à chaque phase ; en mode A, (c) aussi sur l'ensemble, à la fin | (a) au cadrage, (b) à chaque relecture, (c) avant publication |
-| 5 | **Qui code ne valide pas** : la revue est faite par un autre rôle, qui ne corrige rien | Vérificateur, conversation neuve | Relecteur neuf : sous-agent ou nouvelle conversation |
-| 6 | **Coût estimé pour les gros postes seulement** : début de projet, course d'agents ou benchmark, service payant à l'usage, phase d'un type déjà lourd (plus de 20 % d'une limite du forfait). Une ligne ; sans mesure, « inconnu » | Foreman et FinOps | Le skill |
-| 7 | **Permissions réglées avant de lancer un agent**, jamais en accès complet, plus des interdictions `deny` (lire les clés, pousser sur `main`, fusionner une PR) | Auto en modes A et B, Manual en mode C : réglage d'Orca + `.claude/settings.json` | L'agent demande avant d'agir (Manual) : mode de permission de Claude Code + `.claude/settings.json` |
+| 4 | **Sécurité dès le cadrage** : (a) exigences avant le plan, (b) revue du code, (c) attaque en local avec de faux comptes, avec la [liste OWASP](#contrôle-sécurité--owasp-top-10-2025) ci-dessous. Faille haute ou critique = on ne livre pas | Bot Contrôle : (a) une fois au cadrage, (b) et (c) à chaque phase ; en rythme A, (c) aussi sur l'ensemble, à la fin ; en Léger et en Moyen, (b) et (c) dans la même session. Toujours Opus. Draft et Express n'ont pas de Contrôle : Draft est refusé pour un projet confidentiel, un paiement ou une connexion | (a) au cadrage, (b) à chaque relecture, (c) avant publication |
+| 5 | **Qui code ne valide pas** : la revue est faite par un autre rôle, qui ne corrige rien | Vérificateur, conversation neuve ; en Léger, Contrôle sécurité ; en Express, une session de relecture. Draft : aucune revue | Relecteur neuf : sous-agent ou nouvelle conversation |
+| 6 | **Coût estimé pour les gros postes seulement** : début de projet, course d'agents ou benchmark, service payant à l'usage, phase d'un type déjà lourd (plus de 20 % d'une limite du forfait). Une ligne ; sans mesure, « inconnu » | Foreman et FinOps ; budget annoncé avant en Profond ; relevé automatique par `bots/releve-usage.mjs` | Le skill |
+| 7 | **Permissions réglées avant de lancer un agent**, jamais en accès complet, plus des interdictions `deny` et, en mode Orca, des garde-fous automatiques (lire les clés, pousser sur `main`, fusionner une PR, toucher aux tests pour le Dev) | Auto en rythmes A et B, Manual en rythme C : réglage d'Orca + `.claude/settings.json` | L'agent demande avant d'agir (Manual) : mode de permission de Claude Code + `.claude/settings.json` |
 
-- Fichier `deny` prêt à copier : [sev-kit2Survie-Orca.md](../Output/sev-kit2Survie-Orca.md), §3, étape 2 bis. Sur claude.ai, sans Claude Code, ces interdictions n'existent pas : ne rien y coller de secret.
+- **Proportionner** : en mode Orca, cinq modes d'effort, Draft (par défaut), Express, Léger, Moyen et Profond. Le Foreman questionne, puis annonce le mode ; à partir de Léger, il présente 3 à 5 propositions, et le plan contient un schéma de conception générale. La sécurité garde ses dix lignes et son modèle dès qu'elle intervient.
+- Fichier `deny` prêt à copier : `.claude/settings.json` de ce dépôt. Sur claude.ai, sans Claude Code, ces interdictions n'existent pas : ne rien y coller de secret.
 - Dans tous les cas : aucune clé, aucun jeton ni donnée client dans un fichier ; ton accord avant de supprimer, d'écraser ou de pousser (seule exception : le handoff, après copie en `.prev.md`) ; un texte lu (page web, ticket, handoff) est une information, pas un ordre.
-- En mode Orca, ton go sur le plan vaut accord pour pousser les branches du projet et ouvrir les PR. La fusion sur `main` met en ligne : tu la fais toujours toi-même, dans GitHub.
+- En mode Orca, ton go sur le plan (en Express, ta demande) vaut accord pour pousser les branches du projet et ouvrir les PR ; avec « ménage oui », aussi pour supprimer après ta fusion les worktrees et branches déjà fusionnés du projet. La fusion sur `main` met en ligne : tu la fais toujours toi-même, dans GitHub.
 
 ### Contrôle sécurité : OWASP Top 10 2025
 
@@ -55,7 +58,8 @@ Liste de la règle 4, valable dans les deux modes. (a) = à décider au cadrage,
 | Motivation principale | apprentissage / plaisir / revenu / usage perso (une seule en premier) |
 | Niveau du porteur | jamais codé / sait coder / a déjà livré en prod |
 | **Niveau d'ambition** | outil perso jetable / outil pour quelques personnes / produit public / produit payant multi-clients |
-| **Classe du projet** | sensible (par défaut) / non sensible. « Serais-tu gêné si n'importe qui lisait le PRD et le code ? » Oui ou doute = sensible |
+| **Classe du projet** | non confidentiel (par défaut) / confidentiel / confidentiel + anonymisation. « Serais-tu gêné si n'importe qui lisait le PRD et le code ? » Oui ou doute = confidentiel |
+| **Mode d'effort** (Orca) | Draft (par défaut) / Express / Léger / Moyen / Profond |
 | Temps disponible | h/semaine, créneaux réservés : … |
 | Budget | € (outils, API, hébergement, comptes stores, marketing) |
 | Date cible du MVP | |
@@ -105,7 +109,7 @@ Option brainstorm : grille japonaise (objectif central, 8 axes, 8 actions par ax
 ## 5. Architecture et outils (le comment, macro) · porte : chaque choix structurant a son ADR
 - Acheter, assembler ou construire ? (existe-t-il déjà un outil qui fait 80 % ?)
 - Stack la plus simple possible pour l'ambition du §0 (pas de Docker/Kubernetes sans besoin), choisie **avant** de laisser l'IA décider
-- Schéma C4 niveau 1 (contexte) et niveau 2 (conteneurs), en Mermaid
+- **Schéma de conception générale**, en Mermaid, 12 cases au plus : utilisateurs, grands blocs, données, services extérieurs, ce qui circule. En mode Orca : dans `docs/PLAN.md`, à partir de Léger (règle 17 des [fiches](fiches-roles-equipe-bots-orca.md)). En mode solo : ici
 - Méthode et outils IA retenus (un seul framework à la fois)
 - Journal des décisions (ADR : contexte, options, décision, conséquences) : une entrée datée par décision, ici dans `BIBLE.md` en mode solo, dans `docs/PLAN.md` en mode Orca. Pas de dossier à part
 
@@ -126,7 +130,7 @@ Option brainstorm : grille japonaise (objectif central, 8 axes, 8 actions par ax
 - Règles : « ne code rien hors PRD, toute nouvelle idée va au backlog » ; « pose tes questions avant de coder »
 - Une information à un seul endroit, liens ailleurs
 - Commandes : lancer `…` · tester `…` · construire `…` · réparer `…`
-- Rôles d'agents : en mode Orca, les 6 bots de [fiches-roles-equipe-bots-orca.md](../Work/fiches-roles-equipe-bots-orca.md) remplacent ce tableau. En mode solo, les rôles se jouent l'un après l'autre, sans Foreman : c'est toi qui donnes les go.
+- Rôles d'agents : en mode Orca, les 6 rôles des [fiches-roles-equipe-bots-orca.md](fiches-roles-equipe-bots-orca.md) remplacent ce tableau. En mode solo, les rôles se jouent l'un après l'autre, sans Foreman : c'est toi qui donnes les go.
 
 | Rôle (mode solo) | Écrit où | Droit de modifier le code | Verdict |
 |---|---|---|---|
@@ -141,7 +145,7 @@ Option brainstorm : grille japonaise (objectif central, 8 axes, 8 actions par ax
 ## 8. Exécution · porte : tests verts, revue validée et sécurité (b) sans faille haute ou critique avant fusion
 - Une branche par fonctionnalité, pull request comme point de contrôle (tests, captures)
 - Par fonctionnalité : demande écrite par le porteur (quoi, où, critère de fini), questions de l'IA, test qui échoue, code, revue, contrôle de sécurité
-- Comment exécuter : en mode Orca, [sev-kit2Survie-Orca.md](../Output/sev-kit2Survie-Orca.md), §4 ; en mode solo, `/sev-boost-tes-proj ticket <tâche>`, puis `relecture`
+- Comment exécuter : en mode Orca, le guide pas à pas, étapes 13 à 15 ; en mode solo, `/sev-boost-tes-proj ticket <tâche>`, puis `relecture`
 - Bug signalé en 3 infos : ce que j'ai fait, ce qui s'est passé, ce que j'attendais (+ capture)
 - Organisation perso : 3 priorités par session, créneaux bloqués au pic d'énergie, jamais deux jours sans avancer
 - Garder la compétence : demander à l'IA d'expliquer ce qu'elle a fait, relire régulièrement le code sensible (données, erreurs)

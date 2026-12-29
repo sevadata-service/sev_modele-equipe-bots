@@ -1,6 +1,9 @@
 {
   "permissions": {
     "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Edit(~/Documents/sev_FactoryAI/*/Work/*-rapport-securite.md)"
+    ],
     "deny": [
       "Read(.env)",
       "Read(.env.local)",
@@ -8,6 +11,23 @@
       "Bash(git push *main)",
       "Bash(git push *main *)",
       "Bash(gh pr merge*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor|Read|Grep|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/garde-fous.mjs"],
+            "timeout": 20,
+            "onFailure": "block",
+            "statusMessage": "Garde-fous"
+          }
+        ]
+      }
     ]
   }
 }

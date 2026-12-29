@@ -1,10 +1,16 @@
 # Handoff : <projet>
 
-> Classe du projet : sensible
-> Fixée le : <date>, par <toi>, avec l'Avatar
-> Raison : par défaut, tant que rien n'est décidé
-> Mode après le go plan : pas encore choisi (A, B ou C)
-> Phases en parallèle : pas encore choisi (1 à 4)
+> Classe du projet : non confidentiel
+> Classe annoncée le : <date>
+> Raison de la classe : par défaut
+> Ouvert le : <AAAA-MM-JJTHH:MM>
+> Mode d'effort : Draft
+> Raison du mode : par défaut
+> Proposition retenue : aucune (à partir de Léger)
+> Budget : sans objet (Profond seulement)
+> Rythme après le go plan : sans objet (A, B ou C, en Profond)
+> Phases en parallèle : 1 (1 à 4, en Profond)
+> Ménage après fusion : non, tant que le go ne dit pas « ménage oui »
 > Go plan : <date et phrase exacte de l'utilisateur>
 
 ## 1. Objectif
@@ -22,4 +28,13 @@
 
 ## 6. Prochaines étapes
 
-## 7. Résumés des bots
+## 7. Décisions de l'utilisateur
+
+À lire avant de poser une question. Une réponse notée ici ne se redemande pas.
+
+| Date | Question | Réponse exacte | Ce qu'elle couvre |
+|---|---|---|---|
+
+## 8. Usage
+
+## 9. Résumés des bots
