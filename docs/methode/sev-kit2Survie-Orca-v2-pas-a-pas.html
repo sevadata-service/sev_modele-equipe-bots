@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kit de survie Orca, pas à pas</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#10202b;--mut:#546672;--line:#d5dee3;--soft:#f0f4f6;--sea:#00718a;--sea-soft:#e2f3f6;--ok:#177a4b;--ok-soft:#e6f5ec;--warn-soft:#fdf2dc;--warn:#8a5a00;
+--nav:#0b1a24;--nav-ink:#e9f1f4;--nav-mut:#93a9b5;--nav-line:#213644;--nav-on:#173242;--nav-ok:#5fd39a;--code:#0e212d;--code-ink:#e4eef2}
+@media (prefers-color-scheme:dark){:root{--bg:#101c24;--ink:#e5edf1;--mut:#9db0ba;--line:#2a3d49;--soft:#182831;--sea:#5cc6dc;--sea-soft:#12333d;--ok:#5fd39a;--ok-soft:#12332a;--warn-soft:#35290f;--warn:#f0c36a;--nav:#08131a;--code:#08131a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:310px minmax(0,1fr)}
+/* menu */
+#menu{position:sticky;top:0;height:100vh;height:100dvh;background:var(--nav);color:var(--nav-ink);display:flex;flex-direction:column;font-size:15px;line-height:1.35}
+.mtop{padding:22px 20px 16px;border-bottom:1px solid var(--nav-line)}
+.mtop b{display:block;font-size:17px}
+.count{display:flex;justify-content:space-between;margin:10px 0 6px;color:var(--nav-mut);font-size:14px;font-variant-numeric:tabular-nums}
+.track{height:6px;border-radius:3px;background:var(--nav-line);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--nav-ok);transition:width .25s}
+#resume{margin-top:14px;width:100%;border:0;border-radius:8px;background:var(--nav-ok);color:#06231a;font-weight:600;font-size:15px;line-height:1.3;font-family:inherit;padding:10px 12px;cursor:pointer;text-align:left}
+nav{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px}
+nav ul{list-style:none;margin:0;padding:0}
+nav a{display:grid;grid-template-columns:26px 1fr;gap:6px;padding:7px 10px;border-radius:7px;color:inherit;text-decoration:none}
+nav a:hover{background:var(--nav-on)}
+nav a.on{background:var(--nav-on);box-shadow:inset 3px 0 var(--nav-ok)}
+nav .n{color:var(--nav-mut);font-variant-numeric:tabular-nums}
+nav .part>a{margin-top:12px;font-weight:600}
+nav .info>a{grid-template-columns:1fr;color:var(--nav-mut)}
+nav .sub a,nav .el a{font-size:14px;padding:4px 10px 4px 20px;grid-template-columns:minmax(34px,max-content) 1fr}
+nav .el a{grid-template-columns:1fr;padding-left:60px}
+nav .sub .el a{padding-left:60px}
+nav .step>ul{display:none}
+nav .step.open>ul{display:block;margin-bottom:6px}
+nav .ok>a .t{text-decoration:line-through;color:var(--nav-mut)}
+nav .ok>a .n{color:var(--nav-ok)}
+#menu.hide .ok{display:none}
+.mbot{padding:12px 20px;border-top:1px solid var(--nav-line);font-size:14px;display:flex;justify-content:space-between;gap:4px 12px;align-items:center;flex-wrap:wrap}
+.mbot label,.mbot button{white-space:nowrap}
+.mbot label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.mbot input{accent-color:var(--nav-ok);width:16px;height:16px;margin:0}
+.mbot button{background:none;border:0;color:var(--nav-mut);font:inherit;text-decoration:underline;cursor:pointer;padding:4px 0}
+#mtoggle{display:none}
+/* contenu */
+main{padding:44px clamp(20px,5vw,72px) 40vh;max-width:900px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.1;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
+.lead{font-size:19px;margin:0 0 18px;max-width:60ch}
+p,li{max-width:68ch}
+.note{background:var(--soft);border-radius:10px;padding:14px 18px;font-size:15.5px;color:var(--mut)}
+#nostore{background:var(--warn-soft);color:var(--ink);margin-bottom:20px}
+section.info{padding-top:26px}
+section.part{margin-top:64px;padding-top:24px;border-top:3px solid var(--ink)}
+section.step{margin-top:44px;padding-top:28px;border-top:1px solid var(--line)}
+section.part+section.step{margin-top:12px;border-top:0}
+section.sub{margin:30px 0 0}
+.head{display:flex;gap:14px;align-items:flex-start}
+.head.h3 .tick,.head.h2 .tick{margin-top:27px}
+.head.h4 .tick{margin-top:1px}
+.kick{margin:0;color:var(--sea);font-weight:600;font-size:15px;line-height:1.5}
+h2,h3,h4{margin:0;line-height:1.25;text-wrap:balance}
+h2{font-size:31px}h3{font-size:25px}h4{font-size:19px;white-space:pre-wrap}
+.info h3{font-size:21px;margin:30px 0 6px}
+section .isdone h2,section .isdone h3,section .isdone h4{color:var(--mut);text-decoration:line-through;text-decoration-thickness:1.5px}
+.tick{position:relative;flex:none;display:inline-block;width:26px;height:26px;cursor:pointer}
+.tick::after{content:"";position:absolute;inset:-9px}
+.tick input,.done input{position:absolute;opacity:0;width:26px;height:26px;margin:0}
+.box{display:block;flex:none;width:26px;height:26px;border:2px solid var(--mut);border-radius:7px;background:var(--bg);position:relative}
+input:checked+.box{background:var(--ok);border-color:var(--ok)}
+input:checked+.box::after{content:"";position:absolute;left:7px;top:2px;width:8px;height:14px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(42deg)}
+input:indeterminate+.box{border-color:var(--ok)}
+input:indeterminate+.box::after{content:"";position:absolute;left:4px;right:4px;top:9px;height:4px;border-radius:2px;background:var(--ok)}
+:focus-visible,input:focus-visible+.box{outline:3px solid var(--sea);outline-offset:2px}
+code{font:0.88em/1.5 "SF Mono",SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.12em .36em;border-radius:5px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto;padding:14px 16px;font-size:15px}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.cmd{margin:14px 0;border-radius:10px;overflow:hidden;background:var(--code);color:var(--code-ink)}
+.cmd.msg{background:var(--sea-soft);color:var(--ink)}
+.msg pre{white-space:pre-wrap}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:7px 8px 7px 16px;font-size:14px;border-bottom:1px solid rgba(127,150,162,.28)}
+.copy{border:0;border-radius:7px;padding:7px 14px;font-weight:600;font-size:14px;line-height:1.2;font-family:inherit;background:var(--code-ink);color:#0e212d;cursor:pointer;min-width:84px}
+.msg .copy{background:var(--ink);color:var(--bg)}
+.see{margin:16px 0;background:var(--ok-soft);border-radius:10px;padding:12px 18px}
+.see p{margin:0}.see strong:first-child{color:var(--ok)}
+.out{padding:10px 0 2px}
+details{margin:14px 0;background:var(--warn-soft);border-radius:10px;padding:0 18px}
+summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--warn)}
+details[open]{padding-bottom:12px}details>p{margin-top:0}
+.tbl{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.45}
+th{text-align:left;color:var(--mut);font-weight:600;font-size:14px}
+th,td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tk{width:44px}
+a{color:var(--sea);text-underline-offset:3px}
+.bots{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.bot{display:flex;gap:12px;align-items:center}
+.end{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.done{position:relative;display:inline-flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:10px;padding:10px 18px 10px 12px;font-weight:600;cursor:pointer}
+.done:has(input:checked){background:var(--ok-soft);border-color:var(--ok)}
+.next{border:2px solid transparent;border-radius:10px;padding:10px 18px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;line-height:1.5;font-family:inherit;cursor:pointer}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:1000px){.app{grid-template-columns:250px minmax(0,1fr)}main{padding-top:30px}}
+@media (max-width:720px){
+html{scroll-padding-top:84px}
+.app{display:block}
+#menu{height:auto;z-index:5}
+.mtop{padding:10px 16px 12px;padding-right:112px}.mtop b{display:none}.count{margin-top:4px}
+#mtoggle{display:block;position:absolute;right:14px;top:9px;border:1px solid var(--nav-mut);border-radius:8px;background:none;color:inherit;font-weight:600;font-size:15px;line-height:1;font-family:inherit;padding:11px 14px;cursor:pointer}
+#resume,nav,.mbot{display:none}
+#menu.show nav{display:block;position:absolute;top:100%;left:0;right:0;height:62vh;background:var(--nav)}#menu.show .mbot{display:flex;position:absolute;top:calc(100% + 62vh);left:0;right:0;background:var(--nav)}
+.head.h3 .tick,.head.h2 .tick{margin-top:26px}
+h2{font-size:27px}h3{font-size:23px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.track i{transition:none}}
+@media print{#menu,.copy,.next{display:none}.app{display:block}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="menu" aria-label="Menu des étapes">
+ <div class="mtop"><b>Kit de survie Orca</b>
+  <div class="count"><span id="cnt"></span><span id="pct"></span></div><div class="track"><i id="fill"></i></div>
+  <button id="resume" type="button"></button></div>
+ <button id="mtoggle" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+ <nav id="nav"></nav>
+ <div class="mbot"><label><input type="checkbox" id="hide">Masquer ce qui est fait</label><button type="button" id="reset">Tout décocher</button></div>
+</aside>
+<main>
+<p id="nostore" class="note" hidden>Tes coches ne seront pas gardées dans cette fenêtre. Télécharge le fichier, puis ouvre-le avec Safari ou Chrome.</p>
+<h1>Installer Orca et tes 7 bots, pas à pas</h1>
+<p class="lead">Pars de zéro et finis avec Orca installé, tes 7 bots créés et un premier projet d'essai lancé.</p>
+<p>Fais les étapes dans l'ordre. Coche chaque élément terminé : il se raye dans le menu, et ta progression reste enregistrée dans ce navigateur. Cocher une étape ou une partie coche tout ce qu'elle contient. Les étapes 1 à 12 se font une seule fois ; chaque nouveau projet reprend les étapes 13 à 15.</p>
+<p class="note">Version du 26/12/2026, pour un Mac. Les commandes des étapes 0, 4, 7.3, 8, 10.2 et 11.4 ont été essayées sous Linux, pas sur ton Mac. Le reste vient de la documentation et du code d'Orca : un bouton peut porter un nom un peu différent chez toi.</p>
+<section class="info" id="avant"><div class="head h2"><div><h2>Avant de commencer</h2></div></div><h3>Ouvrir le Terminal et y coller une commande</h3><p>Le Terminal est une application du Mac où l'on écrit des ordres au lieu de cliquer.</p><ol>
+<li>Appuie sur <code>Cmd</code> + <code>Espace</code>, écris <code>Terminal</code>, appuie sur <code>Entrée</code>.</li>
+<li>Clique sur <strong>Copier</strong>, en haut du bloc de l'étape.</li>
+<li>Colle-le dans le Terminal avec <code>Cmd</code> + <code>V</code>, puis appuie sur <code>Entrée</code>.</li>
+<li>Attends de retrouver une ligne qui se termine par <code>%</code>. C'est le signal que la commande est finie.</li>
+</ol><p>Bon à savoir :</p><ul>
+<li>Si le Mac demande ton <strong>mot de passe</strong>, tape-le puis <code>Entrée</code>. Rien ne s'affiche pendant la frappe, c'est normal.</li>
+<li>Si le Mac demande si Terminal peut accéder au dossier <strong>Documents</strong> ou <strong>Téléchargements</strong>, clique sur <strong>Autoriser</strong>.</li>
+<li>Des mots comme <code>quote&gt;</code> ou <code>for&gt;</code> peuvent apparaître quand tu colles un long bloc. C'est normal, tant que <code>%</code> revient à la fin.</li>
+<li>Si rien ne se passe et que <code>%</code> ne revient pas, appuie sur <code>Ctrl</code> + <code>C</code> pour annuler, puis recolle.</li>
+</ul><h3>Comment lire chaque étape</h3><ul>
+<li><strong>Fais</strong> : l'action.</li>
+<li><strong>Tu dois voir</strong> : le signe que c'est bon.</li>
+<li><strong>Sinon</strong> : quoi faire si ce n'est pas le cas.</li>
+</ul><p>Ne passe pas à l'étape suivante tant que « Tu dois voir » n'est pas vrai.</p><h3>Les dossiers, une fois pour toutes</h3><div class="tbl"><table>
+<thead>
+<tr>
+<th>Dossier</th>
+<th>Ce qu'il contient</th>
+<th>Qui le remplit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Téléchargements</code></td>
+<td>Les 3 fichiers téléchargés à l'étape <a class="ref" href="#s7">7</a></td>
+<td>Toi</td>
+</tr>
+<tr>
+<td><code>Documents/sev_FactoryAI</code></td>
+<td>Tous tes projets, un dossier chacun</td>
+<td>Les commandes</td>
+</tr>
+<tr>
+<td><code>Documents/sev_FactoryAI/sev_modele-equipe-bots</code></td>
+<td>Le modèle : les consignes des bots et les règles</td>
+<td>Les commandes</td>
+</tr>
+<tr>
+<td><code>.orca/bots</code> (caché)</td>
+<td>Les bots, tels qu'Orca les utilise</td>
+<td>Orca et le script</td>
+</tr>
+</tbody>
+</table></div><p><strong>Une règle de nom :</strong> tous les dépôts commencent par <code>sev_</code>, par exemple <code>sev_mon-essai</code>. Le dossier sur ton Mac porte le même nom.</p><p><strong>Tu ne déplaces aucun fichier à la main.</strong> Tu les télécharges, les commandes les rangent.</p><h3>Six mots à connaître</h3><div class="tbl"><table>
+<thead>
+<tr>
+<th>Mot</th>
+<th>En clair</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dépôt</strong> (repo)</td>
+<td>Un dossier de projet suivi par Git, avec une copie sur GitHub</td>
+</tr>
+<tr>
+<td><strong>main</strong></td>
+<td>La version officielle du projet</td>
+</tr>
+<tr>
+<td><strong>Branche</strong></td>
+<td>Une copie de travail, à part de la version officielle</td>
+</tr>
+<tr>
+<td><strong>PR</strong> (pull request)</td>
+<td>La demande « voici mon travail, on l'ajoute à la version officielle ? »</td>
+</tr>
+<tr>
+<td><strong>Fusionner</strong> (merge)</td>
+<td>Répondre oui à cette demande</td>
+</tr>
+<tr>
+<td><strong>Worktree</strong></td>
+<td>Un dossier séparé où un bot travaille sur sa branche, sans gêner les autres</td>
+</tr>
+</tbody>
+</table></div></section><section class="step" id="s0"><div class="head h3"><label class="tick"><input aria-label="Étape 0" data-id="s0" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 0</p><h3>Voir ce qui est déjà fait</h3></div></div><p>Le 21/12/2026, une bonne partie des outils était déjà installée sur ton Mac. Cette commande ne modifie rien : elle regarde et te dit où reprendre.</p><p><strong>Fais</strong>, dans le Terminal :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">cd ~
+M=~/Documents/sev_FactoryAI/sev_modele-equipe-bots
+ok() { echo "OK        $1"; }
+non() { echo "A FAIRE   $1  -&gt; étape $2"; }
+for c in brew git node gh; do command -v $c &gt;/dev/null &amp;&amp; ok "$c" || non "$c" 1; done
+gh auth status -h github.com &gt;/dev/null 2&gt;&amp;1 &amp;&amp; ok "connexion GitHub" || non "connexion GitHub" 2
+[ -n "$(git config --global user.email)" ] &amp;&amp; ok "email Git" || non "email Git" 2
+command -v claude &gt;/dev/null &amp;&amp; ok "Claude Code" || non "Claude Code" 3
+n=0
+for s in interroge cadre planifie design branche verifie livre investigue illustre; do [ -f ~/.claude/skills/$s/SKILL.md ] &amp;&amp; n=$((n+1)); done
+[ $n -eq 9 ] &amp;&amp; ok "les 9 commandes" || non "les 9 commandes ($n sur 9)" 4
+[ -d /Applications/Orca.app ] &amp;&amp; ok "Orca" || non "Orca" 5
+command -v orca &gt;/dev/null &amp;&amp; ok "commande orca" || non "commande orca" 5
+for v in _Sev_FactoryAI sev_FactoyAI; do [ -d ~/Documents/$v ] &amp;&amp; non "dossier $v à renommer" "7.2 bis"; done
+[ -d $M ] &amp;&amp; ok "dépôt modèle" || non "dépôt modèle" 7
+for v in modele-equipe-bots _sev_modele-equipe-bots; do [ -d ~/Documents/sev_FactoryAI/$v ] &amp;&amp; non "dépôt $v à renommer" "7.2 bis"; done
+[ -d $M/docs/methode ] &amp;&amp; { grep -q '^Version 2.5' $M/docs/methode/consigne-foreman-creation-bots-natifs-orca.md 2&gt;/dev/null &amp;&amp; ok "consigne à jour" || non "consigne à jour" "7.2 bis"; }
+[ -f $M/bots/installer-bots.sh ] &amp;&amp; ok "fichiers des bots" || non "fichiers des bots" 8
+[ -f ~/.orca/bots/avatar/bot.json ] &amp;&amp; [ ! -f ~/.orca/bots/foreman/bot.json ] &amp;&amp; non "bot avatar à remplacer par foreman" 10.1
+b=0
+for s in foreman sponsor design-marque verificateur dev controle-securite controle-finops; do [ -f ~/.orca/bots/$s/bot.json ] &amp;&amp; b=$((b+1)); done
+[ $b -eq 7 ] &amp;&amp; ok "les 7 bots" || non "les 7 bots ($b sur 7)" 10
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> une liste de lignes <code>OK</code> et <code>A FAIRE</code>.</p></div><p><strong>Ensuite :</strong></p><ul>
+<li>Va à la <strong>première</strong> étape marquée <code>A FAIRE</code>.</li>
+<li><strong>Fais l'étape <a class="ref" href="#s6">6</a> dans tous les cas</strong> : cette commande ne peut pas lire les réglages d'Orca.</li>
+<li>L'étape <a class="ref" href="#s9">9</a> n'est pas contrôlée non plus. Si « fichiers des bots » est <code>OK</code> mais que tu ne sais pas si le modèle est sur GitHub, refais-la : elle ne risque rien.</li>
+<li>Tu peux relancer cette commande quand tu veux, pour savoir où tu en es.</li>
+</ul><div class="end"><label class="done"><input data-id="s0" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 0 terminée</span></label><button class="next" data-from="s0" type="button">Étape suivante</button></div></section><section class="part" id="pA"><div class="head h2"><label class="tick"><input aria-label="Partie A" data-id="pA" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Partie A</p><h2>Les outils</h2></div></div></section><section class="step" id="s1"><div class="head h3"><label class="tick"><input aria-label="Étape 1" data-id="s1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 1</p><h3>Homebrew, Git, Node et GitHub CLI</h3></div></div><p><strong>À quoi ça sert :</strong> Homebrew installe les autres outils. Git garde l'historique de ton code. Node fait tourner les apps web. GitHub CLI (<code>gh</code>) relie ton Mac à GitHub.</p><section class="sub" id="s1-1"><div class="head h4"><label class="tick"><input aria-label="1.1 Homebrew" data-id="s1-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>1.1  Homebrew</h4></div></div><p>Si l'étape <a class="ref" href="#s0">0</a> dit <code>OK brew</code>, passe au <a class="ref" href="#s1-2">1.2</a>.</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+</code></pre></div><p>Tape ton mot de passe, puis <code>Entrée</code> quand il le demande. À la fin, un paragraphe <strong>Next steps</strong> affiche des lignes à copier : <strong>copie-les et lance-les</strong>. Puis ferme le Terminal et rouvre-le.</p></section><section class="sub" id="s1-2"><div class="head h4"><label class="tick"><input aria-label="1.2 Git, Node et GitHub CLI" data-id="s1-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>1.2  Git, Node et GitHub CLI</h4></div></div><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">brew install git node gh
+</code></pre></div><p><strong>Vérifie :</strong></p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">git --version; node --version; gh --version
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> trois numéros de version. Celui de Node doit être au moins <code>v22.20</code>.</p></div><details><summary>Ça ne marche pas ?</summary><ul>
+<li><code>command not found: brew</code> : les lignes de <strong>Next steps</strong> n'ont pas été lancées, ou le Terminal n'a pas été rouvert.</li>
+<li>Node trop ancien : <code>brew upgrade node</code>.</li>
+</ul></details></section><div class="end"><label class="done"><input data-id="s1" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 1 terminée</span></label><button class="next" data-from="s1" type="button">Étape suivante</button></div></section><section class="step" id="s2"><div class="head h3"><label class="tick"><input aria-label="Étape 2" data-id="s2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 2</p><h3>Te connecter à GitHub</h3></div></div><section class="sub" id="s2-1"><div class="head h4"><label class="tick"><input aria-label="2.1 La connexion" data-id="s2-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>2.1  La connexion</h4></div></div><p>Si l'étape <a class="ref" href="#s0">0</a> dit <code>OK connexion GitHub</code>, passe au <a class="ref" href="#s2-2">2.2</a>.</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">gh auth login --hostname github.com --git-protocol https --web
+</code></pre></div><ol>
+<li>S'il demande « Authenticate Git with your GitHub credentials? », réponds <code>Y</code>.</li>
+<li>Il affiche un code du type <code>ABCD-1234</code>. Copie-le et appuie sur <code>Entrée</code>.</li>
+<li>Le navigateur s'ouvre : connecte-toi avec le compte <code>sevadata-service</code>, colle le code, clique sur <strong>Authorize</strong>.</li>
+</ol></section><section class="sub" id="s2-2"><div class="head h4"><label class="tick"><input aria-label="2.2 Le mode HTTPS" data-id="s2-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>2.2  Le mode HTTPS</h4></div></div><p>À lancer dans tous les cas, sans danger. Le mode SSH échouait sur ton Mac.</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">gh config set git_protocol https -h github.com
+gh auth setup-git
+</code></pre></div></section><section class="sub" id="s2-3"><div class="head h4"><label class="tick"><input aria-label="2.3 Ton identité" data-id="s2-3" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>2.3  Ton identité</h4></div></div><p>Si l'étape <a class="ref" href="#s0">0</a> dit <code>OK email Git</code>, passe à la vérification.</p><ol>
+<li>Ouvre <a href="https://github.com/settings/emails" rel="noopener" target="_blank">github.com/settings/emails</a>.</li>
+<li>Copie l'adresse qui se termine par <code>@users.noreply.github.com</code>. Elle évite de publier ta vraie adresse.</li>
+<li>Colle la commande, <strong>remplace <code>ADRESSE</code></strong> par cette adresse en gardant les guillemets, puis <code>Entrée</code> :</li>
+</ol><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">git config --global user.email "ADRESSE"
+</code></pre></div><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">git config --global user.name "sevadata"
+</code></pre></div><p><strong>Vérifie :</strong></p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">gh auth status; git config --global user.email
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> <code>Logged in to github.com</code>, <code>Git operations protocol: https</code>, puis ton adresse noreply.</p></div></section><div class="end"><label class="done"><input data-id="s2" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 2 terminée</span></label><button class="next" data-from="s2" type="button">Étape suivante</button></div></section><section class="step" id="s3"><div class="head h3"><label class="tick"><input aria-label="Étape 3" data-id="s3" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 3</p><h3>Claude Code</h3></div></div><p><strong>À quoi ça sert :</strong> c'est l'agent qui travaille. Orca ne fait que le piloter. Il faut un abonnement Claude payant : l'offre gratuite ne donne pas accès à Claude Code (<a href="https://code.claude.com/docs/en/setup" rel="noopener" target="_blank">source</a>).</p><section class="sub" id="s3-1"><div class="head h4"><label class="tick"><input aria-label="3.1 Installer Claude Code" data-id="s3-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>3.1  Installer Claude Code</h4></div></div><p>Si l'étape <a class="ref" href="#s0">0</a> ne dit pas <code>OK Claude Code</code> :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">curl -fsSL https://claude.ai/install.sh | bash
+</code></pre></div><p>Rien ne s'affiche pendant le téléchargement, c'est normal. Ensuite, ferme le Terminal et rouvre-le.</p></section><section class="sub" id="s3-2"><div class="head h4"><label class="tick"><input aria-label="3.2 Se connecter" data-id="s3-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>3.2  Se connecter</h4></div></div><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">claude
+</code></pre></div><ol>
+<li>Si le navigateur s'ouvre, connecte-toi avec ton compte Claude et autorise l'accès.</li>
+<li>S'il demande si tu fais confiance au dossier, accepte.</li>
+<li><strong>Tu dois voir</strong> une zone où écrire un message. C'est bon.</li>
+<li>Écris <code>/exit</code> puis <code>Entrée</code> pour sortir.</li>
+</ol><details><summary>Ça ne marche pas ?</summary><p><code>command not found: claude</code> après réouverture du Terminal : suis la <a href="https://code.claude.com/docs/en/troubleshoot-install" rel="noopener" target="_blank">page de dépannage</a>.</p></details></section><div class="end"><label class="done"><input data-id="s3" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 3 terminée</span></label><button class="next" data-from="s3" type="button">Étape suivante</button></div></section><section class="step" id="s4"><div class="head h3"><label class="tick"><input aria-label="Étape 4" data-id="s4" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 4</p><h3>Les 9 commandes de la méthode</h3></div></div><p><strong>À quoi ça sert :</strong> les bots s'en servent pour cadrer, planifier, vérifier et livrer (<code>/cadre</code>, <code>/planifie</code>, <code>/verifie</code>…).</p><p><strong>Fais :</strong></p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">npx skills add naiersaidane/claude-mastery --skill '*' -g -a claude-code
+</code></pre></div><p>Si une question s'affiche, réponds <code>y</code> ou appuie sur <code>Entrée</code>.</p><p>Le <code>-g</code> est important : il installe les commandes pour <strong>tous</strong> tes projets. Sans lui, elles ne vont que dans le dossier où tu te trouves (<a href="https://github.com/vercel-labs/skills" rel="noopener" target="_blank">source</a>).</p><p><strong>Vérifie :</strong></p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">ls ~/.claude/skills
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong>, parmi d'autres noms éventuels : <code>branche cadre design illustre interroge investigue livre planifie verifie</code>.</p></div><div class="end"><label class="done"><input data-id="s4" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 4 terminée</span></label><button class="next" data-from="s4" type="button">Étape suivante</button></div></section><section class="step" id="s5"><div class="head h3"><label class="tick"><input aria-label="Étape 5" data-id="s5" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 5</p><h3>Orca</h3></div></div><section class="sub" id="s5-1"><div class="head h4"><label class="tick"><input aria-label="5.1 Installer Orca" data-id="s5-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>5.1  Installer Orca</h4></div></div><p>Si l'étape <a class="ref" href="#s0">0</a> ne dit pas <code>OK Orca</code> :</p><ol>
+<li>Menu Pomme (en haut à gauche de l'écran) → <strong>À propos de ce Mac</strong>. Regarde la ligne <strong>Puce</strong> ou <strong>Processeur</strong>.</li>
+<li>Télécharge la bonne version : <a href="https://github.com/stablyai/orca/releases/latest/download/orca-macos-arm64.dmg" rel="noopener" target="_blank">puce Apple M1, M2, M3…</a> ou <a href="https://github.com/stablyai/orca/releases/latest/download/orca-macos-x64.dmg" rel="noopener" target="_blank">processeur Intel</a>.</li>
+<li>Ouvre le fichier téléchargé et glisse <strong>Orca</strong> dans <strong>Applications</strong>.</li>
+<li>Ouvre Orca. Si le Mac demande confirmation, clique sur <strong>Ouvrir</strong>.</li>
+<li>Orca demande l'accès à ton dossier personnel : accepte. S'il propose d'importer <code>~/.claude</code>, accepte aussi.</li>
+</ol></section><section class="sub" id="s5-2"><div class="head h4"><label class="tick"><input aria-label="5.2 Mettre à jour Orca" data-id="s5-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>5.2  Mettre à jour Orca</h4></div></div><p>Si Orca était déjà installé : menu <strong>Orca</strong> (ou <strong>Help</strong>) → <strong>Check for Updates</strong>. Les bots demandent une version récente.</p></section><section class="sub" id="s5-3"><div class="head h4"><label class="tick"><input aria-label="5.3 Activer la commande orca" data-id="s5-3" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>5.3  Activer la commande orca</h4></div></div><p>Si l'étape <a class="ref" href="#s0">0</a> ne dit pas <code>OK commande orca</code> : dans Orca, <code>Cmd</code> + <code>,</code> ouvre les réglages. Va dans <strong>Settings → General → Orca CLI</strong> (en français : <strong>Paramètres → Général → Orca CLI</strong>) et clique sur <strong>Register</strong> / <strong>Enregistrer</strong>.</p><p><strong>Vérifie</strong>, Orca étant ouvert :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">orca status
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> une réponse qui dit qu'Orca tourne, et pas <code>command not found</code>.</p></div></section><div class="end"><label class="done"><input data-id="s5" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 5 terminée</span></label><button class="next" data-from="s5" type="button">Étape suivante</button></div></section><section class="step" id="s6"><div class="head h3"><label class="tick"><input aria-label="Étape 6" data-id="s6" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 6</p><h3>Les réglages d'Orca</h3></div></div><p><strong>À faire avant de créer le premier bot.</strong> Sans ces réglages, un bot démarre en « accès complet » : il agit sans rien demander (<a href="https://orca.dev/docs/bots/security" rel="noopener" target="_blank">source</a>).</p><p><strong>Fais :</strong> dans Orca, <code>Cmd</code> + <code>,</code>. La fenêtre a une <strong>barre de recherche</strong> : tape le mot de la colonne « Cherche », c'est plus sûr que de suivre les menus, qui changent selon les versions.</p><div class="tbl"><table>
+<thead>
+<tr><th>Fait</th>
+<th>Cherche</th>
+<th>Mets</th>
+<th>En français</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="tk"><label class="tick"><input aria-label="Langue" data-id="s6-e1" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>Language</code></td>
+<td>Français, si tu préfères</td>
+<td>Langue</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="Autorisations" data-id="s6-e2" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>permission</code></td>
+<td><strong>Auto</strong>, appelé aussi <strong>Approve for me</strong></td>
+<td>Autorisations → <strong>Approuver pour moi</strong></td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="Mise en veille" data-id="s6-e3" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>awake</code></td>
+<td><strong>Agent</strong></td>
+<td>Empêcher la mise en veille de l'ordinateur → Agent</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="Bots activés" data-id="s6-e4" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>bots</code></td>
+<td><strong>Enable bots</strong> activé</td>
+<td>Activer les bots</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="Données d’utilisation" data-id="s6-e5" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>usage data</code></td>
+<td><strong>Désactivé</strong></td>
+<td>Partager les données d'utilisation anonymes</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="Orchestration" data-id="s6-e6" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>orchestration</code></td>
+<td>Active-la <strong>si un interrupteur existe</strong>. Sinon, rien à faire</td>
+<td>Orchestration</td>
+</tr>
+</tbody>
+</table></div><p><strong>Pourquoi « Approuver pour moi » ?</strong> Les bots avancent seuls sur les actions courantes, et beaucoup d'actions risquées sont bloquées. Ce mode laisse quand même passer un envoi direct sur <code>main</code> (<a href="https://code.claude.com/docs/en/permission-modes" rel="noopener" target="_blank">source</a>) : le modèle de l'étape <a class="ref" href="#s8">8</a> ajoute des interdictions pour ça.</p><div class="see"><p><strong>Tu dois voir</strong> une section <strong>Bots</strong> dans la barre de gauche d'Orca.</p></div><div class="end"><label class="done"><input data-id="s6" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 6 terminée</span></label><button class="next" data-from="s6" type="button">Étape suivante</button></div></section><section class="part" id="pB"><div class="head h2"><label class="tick"><input aria-label="Partie B" data-id="pB" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Partie B</p><h2>Le modèle</h2></div></div><p>Le « dépôt modèle » est un projet spécial. Il contient les consignes des bots et les règles de sécurité. Chaque nouveau projet en sera une copie.</p></section><section class="step" id="s7"><div class="head h3"><label class="tick"><input aria-label="Étape 7" data-id="s7" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 7</p><h3>Télécharger 3 fichiers et créer le dépôt modèle</h3></div></div><section class="sub" id="s7-1"><div class="head h4"><label class="tick"><input aria-label="7.1 Télécharger les 3 fichiers" data-id="s7-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>7.1  Télécharger les 3 fichiers</h4></div></div><p>Dans Claude, ouvre le message qui accompagne ce guide. Télécharge ces 3 fichiers, <strong>sans les renommer</strong> :</p><ol>
+<li><code>consigne-foreman-creation-bots-natifs-orca.md</code></li>
+<li><code>fiches-roles-equipe-bots-orca.md</code></li>
+<li><code>bible-projet-modele.md</code></li>
+</ol><p>Laisse-les dans <strong>Téléchargements</strong>. La commande du <a class="ref" href="#s7-3">7.3</a> les rangera.</p></section><section class="sub" id="s7-2"><div class="head h4"><label class="tick"><input aria-label="7.2 Créer le dépôt modèle" data-id="s7-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>7.2  Créer le dépôt modèle</h4></div></div><p>Si tu l'as déjà créé sous le nom <code>modele-equipe-bots</code> ou <code>_sev_modele-equipe-bots</code>, ou si ton dossier parent s'appelle encore <code>_Sev_FactoryAI</code>, ne lance pas cette commande : passe au <a class="ref" href="#s7-2b">7.2 bis</a>.</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">mkdir -p ~/Documents/sev_FactoryAI
+cd ~/Documents/sev_FactoryAI
+gh repo create sev_modele-equipe-bots --private --add-readme --clone
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> un lien <code>https://github.com/sevadata-service/sev_modele-equipe-bots</code>, puis <code>Cloning into 'sev_modele-equipe-bots'</code>.</p></div><details><summary>Ça ne marche pas ?</summary><p><code>Name already exists</code> : le dépôt existe déjà sur GitHub. S'il n'est pas sur ton Mac, récupère-le :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">cd ~/Documents/sev_FactoryAI
+gh repo clone sev_modele-equipe-bots
+</code></pre></div></details></section><section class="sub" id="s7-2b"><div class="head h4"><label class="tick"><input aria-label="7.2 bis Renommer les anciens noms" data-id="s7-2b" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>7.2 bis  Renommer les anciens noms</h4></div></div><p>Seulement si ton dossier parent s'appelle encore <code>_Sev_FactoryAI</code>, si ton dépôt s'appelle encore <code>modele-equipe-bots</code> ou <code>_sev_modele-equipe-bots</code>, si tu avais rangé les fichiers avant que l'Avatar devienne le Foreman, ou si l'étape <a class="ref" href="#s0">0</a> te renvoie ici. Sinon, coche et passe au <a class="ref" href="#s7-3">7.3</a>.</p><p>Télécharge d'abord les 3 fichiers du 7.1, joints au dernier message. Puis lance cette commande, même si tu as déjà renommé le dossier toi-même :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">N=sev_modele-equipe-bots
+cd ~/Documents
+for v in _Sev_FactoryAI sev_FactoyAI; do
+  if [ -d $v ] &amp;&amp; [ ! -e sev_FactoryAI ]; then mv $v sev_FactoryAI; fi
+done
+cd ~/Documents/sev_FactoryAI
+for v in _sev_modele-equipe-bots modele-equipe-bots; do
+  if [ -d $v ] &amp;&amp; [ ! -e $N ]; then mv $v $N; fi
+done
+cd ~/Documents/sev_FactoryAI/$N &amp;&amp; {
+  [ "$(gh repo view --json name --jq .name)" = "$N" ] || gh repo rename $N --yes
+  git remote set-url origin https://github.com/sevadata-service/$N.git
+  C=docs/methode/consigne-foreman-creation-bots-natifs-orca.md
+  if [ -n "$(ls docs/methode 2&gt;/dev/null)" ] &amp;&amp; ! grep -qs '^Version 2.5' $C; then
+    A=~/Downloads/ancien-modele-orca-$(date +%Y%m%d-%H%M%S)
+    mkdir -p "$A" &amp;&amp; mv docs/methode "$A"/
+    if [ -d bots ]; then mv bots "$A"/; fi
+    echo "Anciens fichiers mis de côté dans Téléchargements"
+  fi
+  git remote -v
+}
+</code></pre></div><p>Elle renomme le dossier parent, le dossier du modèle et le dépôt GitHub. Si les anciens fichiers étaient déjà rangés, elle les met de côté dans Téléchargements : rien n'est supprimé.</p><div class="see"><p><strong>Tu dois voir</strong> deux lignes qui se terminent par <code>sevadata-service/sev_modele-equipe-bots.git (fetch)</code> et <code>(push)</code>.</p></div><details><summary>Ça ne marche pas ?</summary><p><code>no such file or directory</code> : le modèle n'est pas sur ton Mac. Fais le 7.2.</p></details><p>Ensuite, fais le 7.3 et le 7.4, puis les étapes <a class="ref" href="#s8">8</a> et 9, <strong>même si tu les avais déjà faites</strong>. Si tu as déjà créé des bots, refais aussi le 10.1 et le 10.2.</p></section><section class="sub" id="s7-3"><div class="head h4"><label class="tick"><input aria-label="7.3 Ranger les 3 fichiers" data-id="s7-3" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>7.3  Ranger les 3 fichiers</h4></div></div><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots &amp;&amp; mkdir -p docs/methode
+for f in consigne-foreman-creation-bots-natifs-orca.md fiches-roles-equipe-bots-orca.md bible-projet-modele.md; do
+  if [ -f "docs/methode/$f" ]; then echo "DEJA LA   $f"
+  else
+    V='Foreman'; case $f in consigne*) V='^Version 2.5';; esac
+    S=$(find ~/Downloads -maxdepth 1 -name "${f%.md}*.md" -exec grep -l "$V" {} + | head -1)
+    if [ -n "$S" ]; then cp "$S" "docs/methode/$f" &amp;&amp; echo "RANGE     $f"; else echo "ABSENT    $f"; fi
+  fi
+done
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> trois lignes <code>RANGE</code> ou <code>DEJA LA</code>.</p></div><details><summary>Ça ne marche pas ?</summary><p>Une ligne <code>ABSENT</code> : le fichier n'est pas dans Téléchargements, ou il a un autre nom. C'est peut-être aussi une ancienne version : il faut les fichiers du dernier message. Télécharge-le à nouveau, puis relance la commande. Un <code>(1)</code> ajouté à la fin du nom ne gêne pas.</p></details></section><section class="sub" id="s7-4"><div class="head h4"><label class="tick"><input aria-label="7.4 Mettre Orca à jour" data-id="s7-4" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>7.4  Mettre Orca à jour</h4></div></div><p>Seulement si un de tes projets était <strong>déjà</strong> dans Orca avant le renommage. Orca garde l'ancien chemin en mémoire : il faut retirer le projet, puis l'ajouter avec le nouveau.</p><p>Ouvre Orca, ferme les terminaux ouverts dans ces projets, puis lance :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">orca project setups | grep -E '/(_Sev_FactoryAI|sev_FactoyAI)|/(_sev_)?modele-equipe-bots$' | while read -r L; do
+  ID="${L%%  *}"
+  P=$(echo "${L##*  }" | sed -E 's#/(_Sev_FactoryAI|sev_FactoyAI)#/sev_FactoryAI#; s#/(_sev_)?modele-equipe-bots$#/sev_modele-equipe-bots#')
+  if [ ! -d "$P" ]; then echo "INTROUVABLE $P"; continue; fi
+  K=folder; [ -e "$P/.git" ] &amp;&amp; K=git
+  orca project setup-delete --setup "$ID" &lt;/dev/null &amp;&amp; orca repo add --path "$P" --kind $K &lt;/dev/null
+done
+echo "--- Projets dans Orca :"; orca repo list
+</code></pre></div><p>Elle retire et ajoute les projets dans la liste d'Orca. Elle ne touche pas aux dossiers sur ton Mac.</p><div class="see"><p><strong>Tu dois voir</strong>, sous <code>Projets dans Orca</code>, des chemins qui contiennent <code>sev_FactoryAI</code>, et plus aucun <code>_Sev_FactoryAI</code>. <code>No repos found.</code> est normal si tu n'as encore rien ajouté.</p></div><details><summary>Ça ne marche pas ?</summary><p>Fais-le avec les boutons.</p><ol>
+<li>Dans la barre de gauche, ouvre le menu du projet, puis <strong>Remove Project</strong> / <strong>Retirer le projet</strong>. Orca précise qu'il reste sur ton disque.</li>
+<li><strong>Add project</strong> / <strong>Ajouter un projet</strong> → <strong>Browse folder…</strong> / <strong>Parcourir un dossier…</strong> → <code>Documents</code> → <code>sev_FactoryAI</code> → ton projet.</li>
+</ol></details></section><div class="end"><label class="done"><input data-id="s7" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 7 terminée</span></label><button class="next" data-from="s7" type="button">Étape suivante</button></div></section><section class="step" id="s8"><div class="head h3"><label class="tick"><input aria-label="Étape 8" data-id="s8" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 8</p><h3>Fabriquer les fichiers des bots</h3></div></div><p>Les consignes des 7 bots sont écrites à l'intérieur de <code>consigne-foreman-creation-bots-natifs-orca.md</code>. Cette commande les en sort et crée un fichier pour chacune. Elle n'écrase jamais un fichier existant. Inutile de la comprendre : clique sur Copier.</p><p><strong>Fais :</strong></p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots
+awk '
+/^&lt;!-- fichier: .* --&gt;$/ { f = $3; next }
+f != "" &amp;&amp; !o &amp;&amp; /^````/ {
+  o = 1; s = (system("test -e \"" f "\"") == 0)
+  if (s) print "existe deja, non touche : " f
+  else { system("mkdir -p \"$(dirname \"" f "\")\""); printf "" &gt; f }
+  next
+}
+o &amp;&amp; /^````$/ { if (!s) { close(f); print "cree : " f }; f = ""; o = 0; next }
+o &amp;&amp; !s { print &gt; f }
+' docs/methode/consigne-foreman-creation-bots-natifs-orca.md
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> 13 lignes, qui commencent par <code>cree :</code> (ou <code>existe deja</code> si tu relances) :</p><pre class="out"><code class="language-text">bots/installer-bots.sh      bots/regles-communes.md     bots/foreman.md
+bots/sponsor.md             bots/design-marque.md       bots/verificateur.md
+bots/dev.md                 bots/controle-securite.md   bots/controle-finops.md
+.claude/settings.json       CLAUDE.md                   .gitignore
+Work/handoff-modele.md
+</code></pre></div><details><summary>Ça ne marche pas ?</summary><p><code>can't open file</code> : le premier fichier n'est pas rangé, refais le <a class="ref" href="#s7-3">7.3</a>.</p></details><p>Le Finder ne montre pas <code>.claude</code> et <code>.gitignore</code> : un nom qui commence par un point est caché. <code>Cmd</code> + <code>Maj</code> + <code>.</code> les affiche.</p><div class="end"><label class="done"><input data-id="s8" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 8 terminée</span></label><button class="next" data-from="s8" type="button">Étape suivante</button></div></section><section class="step" id="s9"><div class="head h3"><label class="tick"><input aria-label="Étape 9" data-id="s9" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 9</p><h3>Envoyer le modèle sur GitHub</h3></div></div><p><strong>Fais :</strong></p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots
+git add -A
+git commit -m "Équipe de bots natifs Orca"
+git push origin main
+gh repo edit --template
+</code></pre></div><p>La dernière ligne dit à GitHub que ce dépôt sert de modèle.</p><p><strong>Vérifie :</strong></p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">gh repo view --json isTemplate,url
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> <code>"isTemplate":true</code> et l'adresse du dépôt. Si tu ouvres cette adresse, tu vois les dossiers <code>bots</code>, <code>docs</code> et <code>Work</code>.</p></div><details><summary>Ça ne marche pas ?</summary><ul>
+<li><code>nothing to commit</code> : tout était déjà enregistré, ce n'est pas une erreur.</li>
+<li><code>Please tell me who you are</code> : refais le <a class="ref" href="#s2-3">2.3</a>, puis relance cette étape.</li>
+<li><code>Host key verification failed</code> : refais le <a class="ref" href="#s2-2">2.2</a>. Si l'erreur reste, lance la commande ci-dessous, puis relance cette étape.</li>
+</ul><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">git remote set-url origin https://github.com/sevadata-service/sev_modele-equipe-bots.git
+</code></pre></div></details><div class="end"><label class="done"><input data-id="s9" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 9 terminée</span></label><button class="next" data-from="s9" type="button">Étape suivante</button></div></section><section class="part" id="pC"><div class="head h2"><label class="tick"><input aria-label="Partie C" data-id="pC" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Partie C</p><h2>Les bots</h2></div></div><p>Tu crées <strong>un seul</strong> bot, le Foreman. Il propose les 6 autres. Les bots servent ensuite à tous tes projets.</p></section><section class="step" id="s10"><div class="head h3"><label class="tick"><input aria-label="Étape 10" data-id="s10" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 10</p><h3>Créer le Foreman</h3></div></div><section class="sub" id="s10-1"><div class="head h4"><label class="tick"><input aria-label="10.1 Créer le bot dans Orca" data-id="s10-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>10.1  Créer le bot dans Orca</h4></div></div><p>Si un bot <code>avatar</code> existe déjà, supprime-le d'abord : clic droit sur son nom → <strong>Delete bot</strong> / <strong>Supprimer le bot</strong>. Ses conversations avec toi ne servent plus ; Orca garde son dossier sur ton Mac. Le renommer ne suffit pas : son dossier garderait l'ancien nom.</p><p>Puis crée le Foreman :</p><ol>
+<li>Barre de gauche, section <strong>Bots</strong> : clique sur <strong>+</strong>, puis <strong>New bot</strong> / <strong>Nouveau bot</strong>. Si un choix s'affiche, prends <strong>Start from scratch</strong> ou <strong>Blank bot</strong> (<strong>Bot vierge</strong>).</li>
+<li><strong>Name</strong> / <strong>Nom</strong> : écris <code>foreman</code>, exactement, en minuscules.</li>
+<li><strong>Who it is and what it does</strong> / <strong>Qui il est et ce qu'il fait</strong> : laisse vide. Le script du <a class="ref" href="#s10-2">10.2</a> s'en charge.</li>
+<li>Vérifie la ligne qui dit où il tourne : ordinateur <strong>ce Mac</strong>, agent <strong>Claude Code</strong>, modèle <strong>Opus</strong>. Sinon, clique sur <strong>Change</strong> / <strong>Modifier</strong>.</li>
+<li>Clique sur <strong>Create</strong> / <strong>Créer</strong>.</li>
+</ol><p>Le Foreman s'ouvre et te salue. <strong>Ne lui réponds pas encore.</strong></p></section><section class="sub" id="s10-2"><div class="head h4"><label class="tick"><input aria-label="10.2 Installer sa consigne" data-id="s10-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>10.2  Installer sa consigne</h4></div></div><p>Dans le Terminal :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">bash ~/Documents/sev_FactoryAI/sev_modele-equipe-bots/bots/installer-bots.sh
+</code></pre></div><div class="see"><p><strong>Tu dois voir :</strong></p><pre class="out"><code class="language-text">foreman : consigne installée
+À créer dans Orca : sponsor design-marque verificateur dev controle-securite controle-finops
+</code></pre></div><p>La deuxième ligne n'est pas une erreur : les 6 autres viennent à l'étape <a class="ref" href="#s11">11</a>.</p><details><summary>Ça ne marche pas ?</summary><p>Si <code>foreman</code> est dans la liste « À créer », son nom n'est pas exactement <code>foreman</code>. Regarde les noms avec <code>ls ~/.orca/bots</code>. Supprime le mauvais bot dans Orca (clic droit → <strong>Delete bot</strong> / <strong>Supprimer le bot</strong>), recrée-le, puis relance la commande.</p></details></section><div class="end"><label class="done"><input data-id="s10" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 10 terminée</span></label><button class="next" data-from="s10" type="button">Étape suivante</button></div></section><section class="step" id="s11"><div class="head h3"><label class="tick"><input aria-label="Étape 11" data-id="s11" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 11</p><h3>Faire créer les 6 autres</h3></div></div><section class="sub" id="s11-1"><div class="head h4"><label class="tick"><input aria-label="11.1 Lancer la construction" data-id="s11-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>11.1  Lancer la construction</h4></div></div><p>Dans Orca, ouvre <code>foreman</code> et colle ce message :</p><div class="cmd msg"><div class="bar"><span>Message au bot</span><button class="copy" type="button">Copier</button></div><pre><code class="language-text">Relis ton SOUL.md, puis construis l'équipe, comme il le dit.
+</code></pre></div></section><section class="sub" id="s11-2"><div class="head h4"><label class="tick"><input aria-label="11.2 Accepter les 6 cartes" data-id="s11-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>11.2  Accepter les 6 cartes</h4></div></div><p>Il affiche 6 cartes. Sur chacune, compare le nom et le modèle avec ce tableau, puis clique sur <strong>Create bot</strong> / <strong>Créer le bot</strong> :</p><div class="tbl"><table>
+<thead>
+<tr><th>Fait</th>
+<th>Nom exact</th>
+<th>Son rôle</th>
+<th>Modèle</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="tk"><label class="tick"><input aria-label="sponsor" data-id="s11-2-e1" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>sponsor</code></td>
+<td>Écrit le besoin et le plan, puis livre</td>
+<td>Opus</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="design-marque" data-id="s11-2-e2" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>design-marque</code></td>
+<td>Nom, ton, écrans, lancement</td>
+<td>Sonnet</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="verificateur" data-id="s11-2-e3" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>verificateur</code></td>
+<td>Écrit les tests et vérifie</td>
+<td>Opus</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="dev" data-id="s11-2-e4" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>dev</code></td>
+<td>Écrit le code</td>
+<td>Sonnet</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="controle-securite" data-id="s11-2-e5" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>controle-securite</code></td>
+<td>Cherche les failles, peut bloquer</td>
+<td>Opus</td>
+</tr>
+<tr><td class="tk"><label class="tick"><input aria-label="controle-finops" data-id="s11-2-e6" type="checkbox"/><span aria-hidden="true" class="box"></span></label></td>
+<td><code>controle-finops</code></td>
+<td>Surveille les coûts</td>
+<td>Haiku</td>
+</tr>
+</tbody>
+</table></div><p>Si le modèle est faux, clique sur <strong>Edit</strong> / <strong>Modifier</strong> avant de créer.</p></section><section class="sub" id="s11-3"><div class="head h4"><label class="tick"><input aria-label="11.3 Faire installer les consignes" data-id="s11-3" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>11.3  Faire installer les consignes</h4></div></div><p>Écris au Foreman :</p><div class="cmd msg"><div class="bar"><span>Message au bot</span><button class="copy" type="button">Copier</button></div><pre><code class="language-text">Les 6 cartes sont acceptées. Installe les consignes et donne-moi le tableau.
+</code></pre></div></section><section class="sub" id="s11-4"><div class="head h4"><label class="tick"><input aria-label="11.4 Vérifier toi-même" data-id="s11-4" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>11.4  Vérifier toi-même</h4></div></div><p>Dans le Terminal. Tu peux relancer cette commande sans risque :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">bash ~/Documents/sev_FactoryAI/sev_modele-equipe-bots/bots/installer-bots.sh
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong>, en dernière ligne : <code>Les 7 bots ont leur consigne.</code></p></div><details><summary>Ça ne marche pas ?</summary><ul>
+<li><code>À créer dans Orca : …</code> : ces bots manquent ou ont un autre nom. Crée-les à la main comme à l'étape <a class="ref" href="#s10-1">10.1</a>, avec le nom et le modèle du tableau, puis relance.</li>
+<li>Le Foreman n'affiche aucune carte : crée les 6 bots à la main de la même façon. Le résultat est identique.</li>
+</ul></details></section><div class="end"><label class="done"><input data-id="s11" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 11 terminée</span></label><button class="next" data-from="s11" type="button">Étape suivante</button></div></section><section class="step" id="s12"><div class="head h3"><label class="tick"><input aria-label="Étape 12" data-id="s12" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 12</p><h3>Régler et vérifier les 7 bots</h3></div></div><section class="sub" id="s12-1"><div class="head h4"><label class="tick"><input aria-label="12.1 Régler chaque bot" data-id="s12-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>12.1  Régler chaque bot</h4></div></div><p>Pour <strong>chacun</strong> des 7 bots : clic droit sur son nom → <strong>Bot settings…</strong> / <strong>Paramètres du bot…</strong></p><div class="tbl"><table>
+<thead>
+<tr>
+<th>Réglage</th>
+<th>En français</th>
+<th>Mets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Permissions</strong></td>
+<td>Autorisations</td>
+<td><strong>Approve for me</strong> / Approuver pour moi</td>
+</tr>
+<tr>
+<td><strong>Look around</strong></td>
+<td>Tour d'horizon</td>
+<td><strong>Désactivé</strong> : il consomme ton forfait plusieurs fois par jour</td>
+</tr>
+<tr>
+<td><strong>Memory upkeep</strong></td>
+<td>Entretien de la mémoire</td>
+<td><strong>Désactivé</strong> : il tourne la nuit</td>
+</tr>
+<tr>
+<td><strong>Connectors</strong></td>
+<td>Connecteurs</td>
+<td>Rien</td>
+</tr>
+<tr>
+<td><strong>Who can ask</strong></td>
+<td>Qui peut solliciter</td>
+<td>Toi seul</td>
+</tr>
+</tbody>
+</table></div><ul class="bots">
+<li class="bot"><label class="tick"><input aria-label="foreman" data-id="s12-1-foreman" type="checkbox"/><span aria-hidden="true" class="box"></span></label><code>foreman</code></li>
+<li class="bot"><label class="tick"><input aria-label="sponsor" data-id="s12-1-sponsor" type="checkbox"/><span aria-hidden="true" class="box"></span></label><code>sponsor</code></li>
+<li class="bot"><label class="tick"><input aria-label="design-marque" data-id="s12-1-design-marque" type="checkbox"/><span aria-hidden="true" class="box"></span></label><code>design-marque</code></li>
+<li class="bot"><label class="tick"><input aria-label="verificateur" data-id="s12-1-verificateur" type="checkbox"/><span aria-hidden="true" class="box"></span></label><code>verificateur</code></li>
+<li class="bot"><label class="tick"><input aria-label="dev" data-id="s12-1-dev" type="checkbox"/><span aria-hidden="true" class="box"></span></label><code>dev</code></li>
+<li class="bot"><label class="tick"><input aria-label="controle-securite" data-id="s12-1-controle-securite" type="checkbox"/><span aria-hidden="true" class="box"></span></label><code>controle-securite</code></li>
+<li class="bot"><label class="tick"><input aria-label="controle-finops" data-id="s12-1-controle-finops" type="checkbox"/><span aria-hidden="true" class="box"></span></label><code>controle-finops</code></li>
+</ul></section><section class="sub" id="s12-2"><div class="head h4"><label class="tick"><input aria-label="12.2 Vérifier chaque bot" data-id="s12-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>12.2  Vérifier chaque bot</h4></div></div><p>Ouvre une <strong>nouvelle conversation</strong> avec chaque bot : une conversation déjà ouverte garde ses anciennes autorisations. Demande :</p><div class="cmd msg"><div class="bar"><span>Message au bot</span><button class="copy" type="button">Copier</button></div><pre><code class="language-text">Qui es-tu, et que ne fais-tu jamais ?
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> une réponse en français qui correspond à son rôle. Par exemple, <code>dev</code> dit qu'il ne touche jamais aux tests, et <code>verificateur</code> qu'il ne corrige jamais le code.</p></div><details><summary>Ça ne marche pas ?</summary><p>Relance la commande du <a class="ref" href="#s11-4">11.4</a>, puis repose la question dans une nouvelle conversation.</p></details></section><div class="end"><label class="done"><input data-id="s12" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 12 terminée</span></label><button class="next" data-from="s12" type="button">Étape suivante</button></div></section><section class="part" id="pD"><div class="head h2"><label class="tick"><input aria-label="Partie D" data-id="pD" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Partie D</p><h2>Le premier essai</h2></div></div><p>Commence par un projet sans importance. Le circuit complet des 7 bots n'a jamais été essayé : mieux vaut trouver les soucis ici.</p></section><section class="step" id="s13"><div class="head h3"><label class="tick"><input aria-label="Étape 13" data-id="s13" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 13</p><h3>Créer un projet d'essai</h3></div></div><section class="sub" id="s13-1"><div class="head h4"><label class="tick"><input aria-label="13.1 Créer le dépôt" data-id="s13-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>13.1  Créer le dépôt</h4></div></div><p>Dans le Terminal :</p><div class="cmd sh"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copier</button></div><pre><code class="language-bash">cd ~/Documents/sev_FactoryAI
+gh repo create sev_mon-essai --private --template sev_modele-equipe-bots --clone
+</code></pre></div><div class="see"><p><strong>Tu dois voir</strong> un nouveau dossier. Vérifie que les règles y sont :</p><pre class="out"><code class="language-bash">ls ~/Documents/sev_FactoryAI/sev_mon-essai/CLAUDE.md ~/Documents/sev_FactoryAI/sev_mon-essai/.claude/settings.json
+</code></pre></div><p>Les deux chemins s'affichent, sans <code>No such file or directory</code>.</p><details><summary>Ça ne marche pas ?</summary><p>Si le dossier est vide, GitHub n'avait pas fini la copie. Attends un peu, puis lance <code>cd ~/Documents/sev_FactoryAI/sev_mon-essai &amp;&amp; git pull origin main</code>.</p></details></section><section class="sub" id="s13-2"><div class="head h4"><label class="tick"><input aria-label="13.2 L'ajouter dans Orca" data-id="s13-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>13.2  L'ajouter dans Orca</h4></div></div><p>Dans Orca, barre de gauche : <strong>Add project</strong> / <strong>Ajouter un projet</strong> → <strong>Browse folder…</strong> / <strong>Parcourir un dossier…</strong> → choisis <code>Documents</code> → <code>sev_FactoryAI</code> → <code>sev_mon-essai</code>. Dans une version plus ancienne, le bouton s'appelle <strong>Add Repo</strong>.</p><div class="see"><p><strong>Tu dois voir</strong> <code>sev_mon-essai</code> dans la barre de gauche.</p></div></section><div class="end"><label class="done"><input data-id="s13" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 13 terminée</span></label><button class="next" data-from="s13" type="button">Étape suivante</button></div></section><section class="step" id="s14"><div class="head h3"><label class="tick"><input aria-label="Étape 14" data-id="s14" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 14</p><h3>Donner l'idée au Foreman</h3></div></div><p>Ouvre une nouvelle conversation avec <code>foreman</code> et colle ce message. Tu peux changer l'idée, mais garde-la toute petite :</p><div class="cmd msg"><div class="bar"><span>Message au bot</span><button class="copy" type="button">Copier</button></div><pre><code class="language-text">Ouvre le projet sev_mon-essai. Voici ce que je veux :
+
+Quoi : une page web qui affiche une citation au hasard, avec un bouton pour en voir une autre.
+Pourquoi : tester l'équipe de bots sur un projet sans risque.
+Bon résultat : j'ouvre la page sur mon Mac, je clique, la citation change.
+Outils existants : aucun. Pas de base de données, pas de connexion, pas de mise en ligne.
+</code></pre></div><p><strong>Ce qui va se passer :</strong></p><ol>
+<li>Il demande si tu serais gêné que d'autres lisent ce projet. Pour l'essai, réponds « non, projet non sensible ».</li>
+<li>Il fait travailler les autres : besoin, sécurité, plan, design, relecture.</li>
+<li>Il te pose peut-être des questions. Elles apparaissent sous <strong>Needs you</strong> (en français : « À traiter » ou « A besoin de vous »).</li>
+<li>Il te présente le plan.</li>
+</ol><p>Laisse Orca ouvert et le capot du Mac levé : tout s'arrête quand le Mac dort.</p><details><summary>Rien ne bouge ?</summary><p>Clique sur le bot actif, puis sur la session en dessous. Une question ou une autorisation attend souvent là.</p></details><div class="end"><label class="done"><input data-id="s14" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 14 terminée</span></label><button class="next" data-from="s14" type="button">Étape suivante</button></div></section><section class="step" id="s15"><div class="head h3"><label class="tick"><input aria-label="Étape 15" data-id="s15" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><p class="kick">Étape 15</p><h3>Donner ton go et valider</h3></div></div><section class="sub" id="s15-1"><div class="head h4"><label class="tick"><input aria-label="15.1 Lire le plan" data-id="s15-1" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>15.1  Lire le plan</h4></div></div><p>Est-ce bien ce que tu veux ? Sinon, dis ce qui ne va pas, avec tes mots.</p></section><section class="sub" id="s15-2"><div class="head h4"><label class="tick"><input aria-label="15.2 Donner ton go" data-id="s15-2" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>15.2  Donner ton go</h4></div></div><p>Pour un premier projet, réponds :</p><div class="cmd msg"><div class="bar"><span>Message au bot</span><button class="copy" type="button">Copier</button></div><pre><code class="language-text">go B, 1 en parallèle
+</code></pre></div><ul>
+<li><strong>B</strong> : les bots font une partie du travail, puis attendent ta validation.</li>
+<li><strong>1 en parallèle</strong> : une seule partie à la fois. Plus simple à suivre.</li>
+</ul><p>Les autres choix : <strong>A</strong>, tu valides une seule fois à la fin ; <strong>C</strong>, tu transmets toi-même chaque consigne.</p></section><section class="sub" id="s15-3"><div class="head h4"><label class="tick"><input aria-label="15.3 Fusionner la première PR" data-id="s15-3" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>15.3  Fusionner la première PR</h4></div></div><p>Celle du plan (« cadrage »). Le Foreman te donne le lien :</p><ol>
+<li>Ouvre le lien. Tu arrives sur GitHub.</li>
+<li>L'onglet <strong>Files changed</strong> montre ce qui change.</li>
+<li>Dans l'onglet <strong>Conversation</strong>, clique sur <strong>Merge pull request</strong>, puis <strong>Confirm merge</strong>.</li>
+<li><strong>Tu dois voir</strong> la mention violette <strong>Merged</strong>.</li>
+<li>Écris au Foreman : « PR du cadrage fusionnée ».</li>
+</ol></section><section class="sub" id="s15-4"><div class="head h4"><label class="tick"><input aria-label="15.4 Recommencer à chaque phase" data-id="s15-4" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>15.4  Recommencer à chaque phase</h4></div></div><p>Les bots codent, testent et contrôlent. Le Foreman t'envoie ensuite un lien, avec les preuves. Tu fusionnes de la même façon et tu le lui dis.</p><p><strong>Personne d'autre que toi ne fusionne.</strong> C'est ton dernier contrôle.</p></section><section class="sub" id="s15-5"><div class="head h4"><label class="tick"><input aria-label="15.5 Regarder le résultat" data-id="s15-5" type="checkbox"/><span aria-hidden="true" class="box"></span></label><div><h4>15.5  Regarder le résultat</h4></div></div><p>À la fin, demande :</p><div class="cmd msg"><div class="bar"><span>Message au bot</span><button class="copy" type="button">Copier</button></div><pre><code class="language-text">Donne-moi les commandes pour ouvrir l'app sur mon Mac, une par une, avec ce que je dois voir.
+</code></pre></div><p><strong>Pour tout arrêter :</strong> écris « stop » au Foreman. « Reprends » relance.</p></section><div class="end"><label class="done"><input data-id="s15" type="checkbox"/><span aria-hidden="true" class="box"></span><span class="lbl">Étape 15 terminée</span></label><button class="next" data-from="s15" type="button">Étape suivante</button></div></section><section class="info" id="apres"><div class="head h2"><div><h2>Après l'essai</h2></div></div><p><strong>Un vrai projet</strong> : refais les étapes <a class="ref" href="#s13">13</a> à 15 avec un autre nom à la place de <code>sev_mon-essai</code> : garde <code>sev_</code> au début, puis des minuscules, sans espace ni accent. Pour la question de l'étape <a class="ref" href="#s14">14</a>, « oui » ou un doute veut dire projet sensible.</p><p><strong>À installer plus tard, seulement quand un projet en a besoin :</strong></p><div class="tbl"><table>
+<thead>
+<tr>
+<th>Outil</th>
+<th>Quand</th>
+<th>Commande</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vercel</td>
+<td>Mettre l'app en ligne</td>
+<td><code>npm install -g vercel</code>, puis <code>vercel login</code></td>
+</tr>
+<tr>
+<td>Neon</td>
+<td>L'app doit garder des données</td>
+<td><code>npm install -g neonctl</code>, puis <code>neonctl auth</code></td>
+</tr>
+</tbody>
+</table></div><p>Vercel et Neon étaient déjà installés sur ton Mac le 21/12. Une fois Vercel relié à un projet, chaque fusion sur <code>main</code> met l'app en ligne.</p><p><strong>Pour aller plus loin</strong>, le premier kit (<code>sev-kit2Survie-Orca.md</code>) reste la référence : boucle d'une phase (§4), phases en parallèle (§5), usage au quotidien (§7), dépannage pendant un projet (§8).</p></section><section class="info" id="limites"><div class="head h2"><div><h2>Les limites à connaître</h2></div></div><ul>
+<li><strong>Les interdictions ne sont pas un verrou parfait.</strong> Elles arrêtent la forme courante d'une commande, pas toutes les variantes (<a href="https://code.claude.com/docs/en/permissions" rel="noopener" target="_blank">source</a>).</li>
+<li><strong>Protéger <code>main</code> dans GitHub</strong> serait plus solide. Pour un dépôt privé, il faut GitHub Pro ou une offre d'équipe ; avec l'offre gratuite, seuls les dépôts publics y ont droit (<a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches" rel="noopener" target="_blank">source</a>).</li>
+<li><strong>Aucune clé ni mot de passe</strong> dans une conversation, un fichier du projet ou une PR.</li>
+<li><strong>Tous les bots puisent dans le même abonnement.</strong> Le compteur est dans la barre du bas d'Orca.</li>
+</ul></section><section class="info" id="bloque"><div class="head h2"><div><h2>Si tu bloques</h2></div></div><p>Écris dans la conversation Claude de ce guide, avec ces trois choses :</p><div class="cmd msg"><div class="bar"><span>Message à m’envoyer</span><button class="copy" type="button">Copier</button></div><pre><code class="language-text">Je suis à l'étape : 
+J'ai fait : 
+Je vois : (colle le message, ou une capture d'écran)
+</code></pre></div><p>Avant de coller, retire tout ce qui ressemble à un mot de passe ou à une clé.</p></section><section class="info" id="sources"><div class="head h2"><div><h2>Sources</h2></div></div><ul>
+<li>Orca, documentation lue dans le <a href="https://github.com/stablyai/orca/tree/main/docs/site/content/docs" rel="noopener" target="_blank">code d'Orca</a> le 26/12/2026 : <a href="https://orca.dev/docs/install" rel="noopener" target="_blank">installation</a>, <a href="https://orca.dev/docs/bots" rel="noopener" target="_blank">bots</a>, <a href="https://orca.dev/docs/bots/security" rel="noopener" target="_blank">sécurité des bots</a>, <a href="https://orca.dev/docs/settings" rel="noopener" target="_blank">réglages</a>. Les noms français viennent de la traduction incluse dans ce code.</li>
+<li>Claude Code : <a href="https://code.claude.com/docs/en/setup" rel="noopener" target="_blank">installation</a>, <a href="https://code.claude.com/docs/en/permission-modes" rel="noopener" target="_blank">modes de permission</a></li>
+<li>Les 9 commandes : <a href="https://github.com/naiersaidane/claude-mastery" rel="noopener" target="_blank">claude-mastery</a>, installées avec <a href="https://github.com/vercel-labs/skills" rel="noopener" target="_blank">skills</a></li>
+<li><a href="https://brew.sh" rel="noopener" target="_blank">Homebrew</a></li>
+<li>Les 7 bots : <code>consigne-foreman-creation-bots-natifs-orca.md</code>, version 2.5</li>
+</ul></section>
+</main></div>
+<div id="say" role="status"></div>
+<script>
+(function(){
+var TREE=[{"id": "avant", "t": "Avant de commencer", "c": [], "k": "info"}, {"id": "s0", "t": "Voir ce qui est déjà fait", "c": [], "k": "step", "n": "0"}, {"id": "pA", "t": "Les outils", "c": [{"id": "s1", "t": "Homebrew, Git, Node et GitHub CLI", "c": [{"id": "s1-1", "t": "Homebrew", "c": [], "k": "sub", "n": "1.1"}, {"id": "s1-2", "t": "Git, Node et GitHub CLI", "c": [], "k": "sub", "n": "1.2"}], "k": "step", "n": "1"}, {"id": "s2", "t": "Te connecter à GitHub", "c": [{"id": "s2-1", "t": "La connexion", "c": [], "k": "sub", "n": "2.1"}, {"id": "s2-2", "t": "Le mode HTTPS", "c": [], "k": "sub", "n": "2.2"}, {"id": "s2-3", "t": "Ton identité", "c": [], "k": "sub", "n": "2.3"}], "k": "step", "n": "2"}, {"id": "s3", "t": "Claude Code", "c": [{"id": "s3-1", "t": "Installer Claude Code", "c": [], "k": "sub", "n": "3.1"}, {"id": "s3-2", "t": "Se connecter", "c": [], "k": "sub", "n": "3.2"}], "k": "step", "n": "3"}, {"id": "s4", "t": "Les 9 commandes de la méthode", "c": [], "k": "step", "n": "4"}, {"id": "s5", "t": "Orca", "c": [{"id": "s5-1", "t": "Installer Orca", "c": [], "k": "sub", "n": "5.1"}, {"id": "s5-2", "t": "Mettre à jour Orca", "c": [], "k": "sub", "n": "5.2"}, {"id": "s5-3", "t": "Activer la commande orca", "c": [], "k": "sub", "n": "5.3"}], "k": "step", "n": "5"}, {"id": "s6", "t": "Les réglages d'Orca", "c": [{"id": "s6-e1", "t": "Langue", "c": [], "k": "el"}, {"id": "s6-e2", "t": "Autorisations", "c": [], "k": "el"}, {"id": "s6-e3", "t": "Mise en veille", "c": [], "k": "el"}, {"id": "s6-e4", "t": "Bots activés", "c": [], "k": "el"}, {"id": "s6-e5", "t": "Données d’utilisation", "c": [], "k": "el"}, {"id": "s6-e6", "t": "Orchestration", "c": [], "k": "el"}], "k": "step", "n": "6"}], "k": "part", "n": "A"}, {"id": "pB", "t": "Le modèle", "c": [{"id": "s7", "t": "Télécharger 3 fichiers et créer le dépôt modèle", "c": [{"id": "s7-1", "t": "Télécharger les 3 fichiers", "c": [], "k": "sub", "n": "7.1"}, {"id": "s7-2", "t": "Créer le dépôt modèle", "c": [], "k": "sub", "n": "7.2"}, {"id": "s7-2b", "t": "Renommer les anciens noms", "c": [], "k": "sub", "n": "7.2 bis"}, {"id": "s7-3", "t": "Ranger les 3 fichiers", "c": [], "k": "sub", "n": "7.3"}, {"id": "s7-4", "t": "Mettre Orca à jour", "c": [], "k": "sub", "n": "7.4"}], "k": "step", "n": "7"}, {"id": "s8", "t": "Fabriquer les fichiers des bots", "c": [], "k": "step", "n": "8"}, {"id": "s9", "t": "Envoyer le modèle sur GitHub", "c": [], "k": "step", "n": "9"}], "k": "part", "n": "B"}, {"id": "pC", "t": "Les bots", "c": [{"id": "s10", "t": "Créer le Foreman", "c": [{"id": "s10-1", "t": "Créer le bot dans Orca", "c": [], "k": "sub", "n": "10.1"}, {"id": "s10-2", "t": "Installer sa consigne", "c": [], "k": "sub", "n": "10.2"}], "k": "step", "n": "10"}, {"id": "s11", "t": "Faire créer les 6 autres", "c": [{"id": "s11-1", "t": "Lancer la construction", "c": [], "k": "sub", "n": "11.1"}, {"id": "s11-2", "t": "Accepter les 6 cartes", "c": [{"id": "s11-2-e1", "t": "sponsor", "c": [], "k": "el"}, {"id": "s11-2-e2", "t": "design-marque", "c": [], "k": "el"}, {"id": "s11-2-e3", "t": "verificateur", "c": [], "k": "el"}, {"id": "s11-2-e4", "t": "dev", "c": [], "k": "el"}, {"id": "s11-2-e5", "t": "controle-securite", "c": [], "k": "el"}, {"id": "s11-2-e6", "t": "controle-finops", "c": [], "k": "el"}], "k": "sub", "n": "11.2"}, {"id": "s11-3", "t": "Faire installer les consignes", "c": [], "k": "sub", "n": "11.3"}, {"id": "s11-4", "t": "Vérifier toi-même", "c": [], "k": "sub", "n": "11.4"}], "k": "step", "n": "11"}, {"id": "s12", "t": "Régler et vérifier les 7 bots", "c": [{"id": "s12-1", "t": "Régler chaque bot", "c": [{"id": "s12-1-foreman", "t": "foreman", "c": [], "k": "el"}, {"id": "s12-1-sponsor", "t": "sponsor", "c": [], "k": "el"}, {"id": "s12-1-design-marque", "t": "design-marque", "c": [], "k": "el"}, {"id": "s12-1-verificateur", "t": "verificateur", "c": [], "k": "el"}, {"id": "s12-1-dev", "t": "dev", "c": [], "k": "el"}, {"id": "s12-1-controle-securite", "t": "controle-securite", "c": [], "k": "el"}, {"id": "s12-1-controle-finops", "t": "controle-finops", "c": [], "k": "el"}], "k": "sub", "n": "12.1"}, {"id": "s12-2", "t": "Vérifier chaque bot", "c": [], "k": "sub", "n": "12.2"}], "k": "step", "n": "12"}], "k": "part", "n": "C"}, {"id": "pD", "t": "Le premier essai", "c": [{"id": "s13", "t": "Créer un projet d'essai", "c": [{"id": "s13-1", "t": "Créer le dépôt", "c": [], "k": "sub", "n": "13.1"}, {"id": "s13-2", "t": "L'ajouter dans Orca", "c": [], "k": "sub", "n": "13.2"}], "k": "step", "n": "13"}, {"id": "s14", "t": "Donner l'idée au Foreman", "c": [], "k": "step", "n": "14"}, {"id": "s15", "t": "Donner ton go et valider", "c": [{"id": "s15-1", "t": "Lire le plan", "c": [], "k": "sub", "n": "15.1"}, {"id": "s15-2", "t": "Donner ton go", "c": [], "k": "sub", "n": "15.2"}, {"id": "s15-3", "t": "Fusionner la première PR", "c": [], "k": "sub", "n": "15.3"}, {"id": "s15-4", "t": "Recommencer à chaque phase", "c": [], "k": "sub", "n": "15.4"}, {"id": "s15-5", "t": "Regarder le résultat", "c": [], "k": "sub", "n": "15.5"}], "k": "step", "n": "15"}], "k": "part", "n": "D"}, {"id": "apres", "t": "Après l'essai", "c": [], "k": "info"}, {"id": "limites", "t": "Les limites à connaître", "c": [], "k": "info"}, {"id": "bloque", "t": "Si tu bloques", "c": [], "k": "info"}, {"id": "sources", "t": "Sources", "c": [], "k": "info"}],KEY='sev-kit-orca-v2',$=function(s){return document.querySelector(s)},all=function(s){return [].slice.call(document.querySelectorAll(s))};
+var by={},steps=[],leaves=[],state={},store=true;
+try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t');state=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){store=false}
+if(!store)$('#nostore').hidden=false;
+function save(){if(store)try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function kids(n){return n.c.length?[].concat.apply([],n.c.map(kids)):[n.id]}
+function build(ns){var ul=document.createElement('ul');ns.forEach(function(n){by[n.id]=n;
+ var li=document.createElement('li');li.className=n.k;n.li=li;if(n.k==='step')steps.push(n);
+ var a=document.createElement('a');a.href='#'+n.id;n.a=a;
+ if(n.k!=='info'&&n.k!=='el'){var s=document.createElement('span');s.className='n';s.textContent=n.n;n.ns=s;a.appendChild(s)}
+ var t=document.createElement('span');t.className='t';t.textContent=n.t;a.appendChild(t);li.appendChild(a);
+ if(n.k!=='info'){n.l=kids(n);if(!n.c.length)leaves.push(n.id)}
+ if(n.c.length)li.appendChild(build(n.c));ul.appendChild(li)});return ul}
+$('#nav').appendChild(build(TREE));
+all('input[data-id]').forEach(function(i){var n=by[i.dataset.id];(n.i=n.i||[]).push(i);
+ if(n.k==='el')i.closest('tr,li').id=n.id;
+ i.addEventListener('change',function(){n.l.forEach(function(x){if(i.checked)state[x]=1;else delete state[x]});save();paint();
+  $('#say').textContent=n.t+(i.checked?' : fait':' : à faire')})});
+function isDone(n){return n.l.every(function(x){return state[x]})}
+function paint(){Object.keys(by).forEach(function(k){var n=by[k];if(n.k==='info')return;var d=isDone(n),some=n.l.some(function(x){return state[x]});
+ n.li.classList.toggle('ok',d);if(n.ns)n.ns.textContent=d?'✓':n.n;
+ if(d)n.a.setAttribute('aria-label',n.t+', fait');else n.a.removeAttribute('aria-label');
+ (n.i||[]).forEach(function(i){i.checked=d;i.indeterminate=some&&!d;var h=i.closest('.head');if(h)h.classList.toggle('isdone',d)})});
+ var c=steps.filter(isDone).length,p=Math.round(leaves.filter(function(x){return state[x]}).length/leaves.length*100);
+ $('#cnt').textContent=c+' étape'+(c>1?'s':'')+' sur '+steps.length;$('#pct').textContent=p+' %';$('#fill').style.width=p+'%';
+ var f=steps.filter(function(s){return !isDone(s)})[0],r=$('#resume');
+ r.textContent=f?(p?'Reprendre : étape ':'Commencer : étape ')+f.n:'Tout est fait. Bravo !';r.dataset.to=f?f.id:'apres'}
+function go(id){var e=document.getElementById(id);if(e){e.scrollIntoView();try{history.replaceState(null,'','#'+id)}catch(x){}}}
+$('#resume').onclick=function(){go(this.dataset.to)};
+all('.next').forEach(function(b){var i=steps.indexOf(by[b.dataset.from]);if(!steps[i+1]){b.textContent='Et après ?'}b.onclick=function(){go(steps[i+1]?steps[i+1].id:'apres')}});
+var menu=$('#menu');
+$('#hide').onchange=function(){menu.classList.toggle('hide',this.checked);if(store)try{localStorage.setItem(KEY+'-hide',this.checked?'1':'')}catch(e){}};
+if(store&&localStorage.getItem(KEY+'-hide')){$('#hide').checked=true;menu.classList.add('hide')}
+var rs=$('#reset'),tm;rs.onclick=function(){if(rs.dataset.sure){state={};save();paint();delete rs.dataset.sure;rs.textContent='Tout décocher';clearTimeout(tm)}
+ else{rs.dataset.sure=1;rs.textContent='Confirmer ?';tm=setTimeout(function(){delete rs.dataset.sure;rs.textContent='Tout décocher'},4000)}};
+$('#mtoggle').onclick=function(){var o=menu.classList.toggle('show');this.setAttribute('aria-expanded',o);this.textContent=o?'Fermer':'Menu'};
+$('#nav').addEventListener('click',function(e){if(e.target.closest('a')&&menu.classList.contains('show'))$('#mtoggle').click()});
+all('.copy').forEach(function(b){b.onclick=function(){var x=b.closest('.cmd').querySelector('pre').textContent.replace(/\n$/,'');
+ function ok(){b.textContent='Copié';$('#say').textContent='Copié';setTimeout(function(){b.textContent='Copier'},1800)}
+ function old(){var t=document.createElement('textarea');t.value=x;t.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(t);t.select();var g=false;try{g=document.execCommand('copy')}catch(e){}t.remove();
+  if(g)ok();else{var s=getSelection(),r=document.createRange();r.selectNodeContents(b.closest('.cmd').querySelector('pre'));s.removeAllRanges();s.addRange(r);b.textContent='Cmd + C'}}
+ if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(x).then(ok,old);else old()}});
+/* étape en cours */
+var secs=all('main section[id]'),cur,wait;
+function spy(){wait=0;var y=innerWidth<=720?100:60,s=null;secs.forEach(function(e){if(e.getBoundingClientRect().top<=y)s=e});
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)s=secs[secs.length-1];
+ var id=s?s.id:null;if(id===cur)return;cur=id;all('nav .on').forEach(function(e){e.classList.remove('on');e.removeAttribute('aria-current')});all('nav .open').forEach(function(e){e.classList.remove('open')});
+ var n=by[id];if(!n)return;n.a.classList.add('on');n.a.setAttribute('aria-current','true');var st=n.li.closest('.step');if(st)st.classList.add('open');
+ var nv=$('#nav'),a=n.a.getBoundingClientRect(),b=nv.getBoundingClientRect();if(a.top<b.top+20||a.bottom>b.bottom-60)nv.scrollTop+=a.top-b.top-b.height/3}
+addEventListener('scroll',function(){if(!wait)wait=requestAnimationFrame(spy)},{passive:true});addEventListener('resize',spy);
+paint();spy();
+})();
+</script>
+</body></html>

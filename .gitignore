@@ -1,0 +1,8 @@
+Work/*-handoff.md
+Work/*-handoff.prev.md
+Work/*-rapport-securite.md
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+node_modules/
