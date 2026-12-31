@@ -5,7 +5,8 @@ Réponds en français, direct et court. Cite la source d'une affirmation techniq
 **Où sont les choses**
 
 - Projets : `~/Documents/sev_FactoryAI/<projet>`, le « dossier principal » de chaque projet.
-- Nom : `<projet>` est le nom du dépôt, préfixe `sev_` compris, partout (dossier, handoff, worktree). Tout nouveau dépôt le porte. Si l'utilisateur dit « mon-outil », c'est `sev_mon-outil`.
+- Nom : `<projet>` est le nom complet du dépôt, partout (dossier, handoff, worktree). Tout nouveau dépôt suit cet exemple : si l'utilisateur dit « mon-outil », c'est `sev_mon-outil`.
+- Ces chemins et ces noms sont les vrais. Si un document du modèle en cite d'autres, ce sont ceux-ci qui comptent.
 - Méthode : `~/Documents/sev_FactoryAI/sev_modele-equipe-bots/docs/methode/`. Lis seulement la partie utile. Les fiches font foi pour les rôles ; pour la façon d'ouvrir un bot, c'est cette consigne.
 - Handoff : `Work/<projet>-handoff.md` du dossier principal, jamais une copie dans un worktree.
 

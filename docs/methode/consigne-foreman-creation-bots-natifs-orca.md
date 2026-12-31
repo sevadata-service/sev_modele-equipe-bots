@@ -1,12 +1,12 @@
-# Consigne : créer les bots natifs dans Orca, avec le Foreman en chef d'orchestre
+# Consigne : créer les bots natifs dans Orca, avec le Foreman en chef d'orchestre · Kit V3.6
 
-Version 3.2 du 29/12/2026 : renvois au guide corrigés (bonus 1 à 3). Depuis la 3.1 : tes changements s'essaient, se gardent et survivent aux mises à jour. Depuis la 3.0 : garde-fous automatiques (hooks) dans chaque projet. Depuis la 2.9 : Z Code permis sur un projet confidentiel seulement avec anonymisation. Depuis la 2.8 : schéma de conception générale joint au plan, à partir de Léger. Depuis la 2.7 : le Foreman questionne d'abord, cinq modes d'effort (Draft par défaut), 3 à 5 propositions au plan à partir de Léger, Z Code, Mistral et Tavily, trois classes de confidentialité. **Mode Orca, sur le Mac, sans serveur ni Tailscale. Tu lances le Foreman ; après ton go sur le plan, il fait travailler les autres.**
+Version 3.6 du 31/12/2026 : le dossier de travail et le préfixe des noms se choisissent. Depuis la 3.5 : un assistant d'installation dans le Terminal, pour la première installation et la mise à jour. Depuis la 3.4 : le contrôle de départ du guide donne les actions à faire, avec leurs commandes. Depuis la 3.3 : le modèle vient de GitHub, les copies de sécurité vont dans `anciennes-versions`. Depuis la 3.2 : renvois au guide corrigés (bonus 1 à 3). Depuis la 3.1 : tes changements s'essaient, se gardent et survivent aux mises à jour. Depuis la 3.0 : garde-fous automatiques (hooks) dans chaque projet. Depuis la 2.9 : Z Code permis sur un projet confidentiel seulement avec anonymisation. Depuis la 2.8 : schéma de conception générale joint au plan, à partir de Léger. Depuis la 2.7 : le Foreman questionne d'abord, cinq modes d'effort (Draft par défaut), 3 à 5 propositions au plan à partir de Léger, Z Code, Mistral et Tavily, trois classes de confidentialité. **Mode Orca, sur le Mac, sans serveur ni Tailscale. Tu lances le Foreman ; après ton go sur le plan, il fait travailler les autres.**
 
 **Le principe**, repris de l'installation d'[agentic-squad](https://github.com/yoanbernabeu/agentic-squad/blob/main/.claude/skills/install-squad/SKILL.md) (§7, licence MIT, lu au commit `eda38b9`) : tu crées un seul bot, le Foreman. Il te propose les autres sous forme de cartes, puis installe leur consigne, le fichier `SOUL.md`.
 
-**Règle de nom (26/12/2026) :** tout dépôt commence par `sev_`, par exemple `sev_mon-outil`. Le dossier sur le Mac et le nom du projet dans Orca sont les mêmes.
+**Règle de nom :** tout dépôt porte le même préfixe, `sev_` par défaut, par exemple `sev_mon-outil`. Le dossier de travail est `~/Documents/sev_FactoryAI` par défaut. L'assistant d'installation permet d'en choisir d'autres : `installer-bots.sh` met alors les vrais noms dans la consigne de chaque bot, d'après l'endroit où le modèle est rangé. Le dossier sur le Mac et le nom du projet dans Orca sont les mêmes.
 
-**Essayé une fois sur un Mac**, le 26/12/2026, avec la version 2.5 en parcours complet (`sev_mon-essai`). Les versions 2.6 à 3.2 n'y ont pas encore tourné : le §6 dit ce qui est testé, documenté ou déduit.
+**Essayé une fois sur un Mac**, le 26/12/2026, avec la version 2.5 en parcours complet (`sev_mon-essai`). Les versions 2.6 à 3.6 n'y ont pas encore tourné : le §6 dit ce qui est testé, documenté ou déduit.
 
 ## 1. Comment ça marche
 
@@ -74,7 +74,7 @@ o && !s { print > f }
 ' docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 ```
 
-Elle doit annoncer 18 fichiers. `README.md` existe déjà si le dépôt a été créé avec `--add-readme` : l'écarter d'abord, sinon chaque projet hérite du titre du modèle. Relire, puis publier :
+Elle doit annoncer 17 fichiers. Le modèle récupéré sur GitHub les contient déjà : elle dit alors `existe deja`. Relire, puis publier :
 
 ```bash
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
@@ -314,7 +314,7 @@ Il ne compte que Claude, pas Z Code ni Mistral. Il ne donne pas le pourcentage d
 |---|---|---|
 | **Tester** | `node bots/mes-changements.mjs essayer` | Les bots suivent ton changement. La référence ne bouge pas |
 | **Garder** | `node bots/mes-changements.mjs garder` | Il te montre avant et après, demande ton accord, puis écrit ton changement dans cette consigne (§4). Elle devient la référence |
-| **Annuler** | `node bots/mes-changements.mjs annuler` | Tout revient à la référence. Ton essai est rangé dans Téléchargements |
+| **Annuler** | `node bots/mes-changements.mjs annuler` | Tout revient à la référence. Ton essai est rangé dans `Documents/sev_FactoryAI/anciennes-versions` |
 
 **À la mise à jour** (`maj`), tes changements gardés sont remis dans la nouvelle version. Si elle change le même passage que toi, il te montre les deux et tu choisis. Il t'avertit quand un changement touche une protection. Il n'envoie rien sur GitHub.
 
@@ -335,6 +335,21 @@ Extraits par la commande de l'étape 3. Ne pas modifier les lignes `<!-- fichier
 set -euo pipefail
 ICI="$(cd "$(dirname "$0")" && pwd)"
 BOTS="${ORCA_BOTS_DIR:-$HOME/.orca/bots}"
+
+# Le dossier de travail et le prefixe viennent de l'endroit ou le modele est range : <dossier>/<prefixe>modele-equipe-bots
+MODELE="$(dirname "$ICI")"
+if [ -f "$MODELE/.git" ]; then MODELE="$(dirname "$(git -C "$MODELE" rev-parse --path-format=absolute --git-common-dir)")"; fi
+DOSSIER="$(dirname "$MODELE")"; MODELE="$(basename "$MODELE")"
+case "$DOSSIER" in "$HOME"/*) DOSSIER="~${DOSSIER#"$HOME"}" ;; esac
+case "$MODELE" in *modele-equipe-bots) PREFIXE="${MODELE%modele-equipe-bots}" ;; *) PREFIXE=sev_ ;; esac
+consigne() {
+  { cat "$ICI/$1.md"; echo; cat "$ICI/regles-communes.md"; } | sed -E \
+    -e "s#~/Documents/sev_FactoryAI#@DOSSIER@#g" -e "s#sev_modele-equipe-bots#@MODELE@#g" \
+    -e "s#(^|[^A-Za-z0-9_])sev_#\1$PREFIXE#g" -e "s#@DOSSIER@#$DOSSIER#g" -e "s#@MODELE@#$MODELE#g"
+}
+# --consigne <nom> : affiche la consigne sans rien installer
+if [ "${1:-}" = --consigne ]; then consigne "$2"; exit 0; fi
+
 manquants=""
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
@@ -345,7 +360,7 @@ for nom in foreman sponsor design-marque verificateur dev controle-securite cont
     manquants="$manquants $nom"
     continue
   fi
-  { cat "$ICI/$nom.md"; echo; cat "$ICI/regles-communes.md"; } > "$TMP"
+  consigne "$nom" > "$TMP"
   cible="$BOTS/$nom/SOUL.md"
   if [ -f "$cible" ] && cmp -s "$TMP" "$cible"; then
     echo "$nom : déjà à jour"
@@ -528,7 +543,7 @@ Seul chemin vers Z Code et Mistral. Il refuse si la classe n'est pas « non conf
 # Code de sortie : 0 fait, 1 erreur, 3 classe qui interdit, 4 contenu suspect, 5 outil absent ou en échec.
 set -euo pipefail
 export LC_ALL=C
-RACINE="${SEV_RACINE:-$HOME/Documents/sev_FactoryAI}"
+RACINE="${SEV_RACINE:-$(cd "$(dirname "$0")/../.." && pwd)}"   # le dossier de travail : celui qui contient le modele
 APP_ZCODE="${SEV_ZCODE_APP:-/Applications/ZCode.app/Contents/Resources/glm/zcode.cjs}"
 DELAI_AVIS=600
 DELAI_CODE=1800
@@ -640,13 +655,13 @@ Il compare les fichiers du modèle à cette consigne. Mode d'emploi au §3, « C
 //   node bots/mes-changements.mjs etat      liste ce qui diffère de la référence
 //   node bots/mes-changements.mjs essayer   donne les changements aux bots, sans rien enregistrer
 //   node bots/mes-changements.mjs garder    les écrit dans la référence (la consigne) : ils survivent aux mises à jour
-//   node bots/mes-changements.mjs annuler   remet la référence, et range ton essai dans Téléchargements
+//   node bots/mes-changements.mjs annuler   remet la référence, et range ton essai dans ../anciennes-versions
 //   node mes-changements.mjs maj <dossier>  installe une nouvelle version, en y remettant tes changements gardés
 // N'envoie rien sur GitHub.
 import { spawnSync } from 'node:child_process';
 import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { isatty } from 'node:tty';
 
 const DOCS = ['consigne-foreman-creation-bots-natifs-orca.md', 'fiches-roles-equipe-bots-orca.md', 'bible-projet-modele.md'];
@@ -706,6 +721,7 @@ function remplace(md, changes) {
 function differences() {
   const d = new Map();
   for (const [f, b] of blocs(lire(CONSIGNE))) {
+    if (f === 'README.md') continue; // il présente le kit, il ne vient plus de la consigne
     const ici = lireSi(f);
     if (ici !== null && ici !== b.texte) d.set(f, { avant: b.texte, apres: ici.endsWith('\n') ? ici : `${ici}\n` });
   }
@@ -773,7 +789,7 @@ function installe() {
 
 function coffre(nom) {
   const d = new Date(), z = (n) => String(n).padStart(2, '0');
-  const base = join(homedir(), 'Downloads', `${nom}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`);
+  const base = join(resolve('..'), 'anciennes-versions', `${nom}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`);
   let c = base;
   for (let i = 2; existsSync(c); i++) c = `${base}-${i}`;
   mkdirSync(c, { recursive: true });
@@ -849,13 +865,15 @@ function maj(source) {
     }
   }
   const perso = ancienne !== null && DOCS.every((doc) => existsSync(origine(doc)));
-  const finals = new Map([...neufs].map(([doc, neuf]) => [doc, perso ? fusionne(doc, lire(join(METHODE, doc)), lire(origine(doc)), neuf) : neuf]));
+  // Le README présente le kit : il n'est plus rangé dans la consigne, et le fichier en place reste tel quel.
+  const sansReadme = (md) => md.replace(/<!-- fichier: README\.md -->\n+````[\s\S]*?\n````\n+/, '');
+  const finals = new Map([...neufs].map(([doc, neuf]) => [doc, perso ? fusionne(doc, sansReadme(lire(join(METHODE, doc))), sansReadme(lire(origine(doc))), neuf) : neuf]));
   controle(finals.get(DOCS[0]));
   const c = coffre('ancien-modele-orca'), nouveaux = blocs(finals.get(DOCS[0]));
   range(c, [...new Set(['docs/methode', 'bots', '.claude', 'CLAUDE.md', 'README.md', '.gitignore', 'Work', ...nouveaux.keys()])].filter((f) => !/^(bots|\.claude|Work)\//.test(f)));
-  // Fichiers d'une ancienne version qui ne servent plus : la copie est dans Téléchargements.
+  // Fichiers d'une ancienne version qui ne servent plus : la copie est dans anciennes-versions.
   if (ancienne === null) { rmSync(METHODE, { recursive: true, force: true }); rmSync('bots', { recursive: true, force: true }); }
-  else for (const f of blocs(ancienne).keys()) if (!nouveaux.has(f)) rmSync(f, { force: true });
+  else for (const f of blocs(ancienne).keys()) if (!nouveaux.has(f) && f !== 'README.md') rmSync(f, { force: true });
   for (const [doc, texte] of finals) {
     ecrire(join(METHODE, doc), texte);
     if (perso) ecrire(origine(doc), neufs.get(doc));
@@ -868,7 +886,7 @@ function maj(source) {
 const [action, source] = process.argv.slice(2);
 try {
   if (!existsSync(METHODE) && !existsSync('bots')) arret('lance cette commande dans le dossier sev_modele-equipe-bots');
-  if (action === 'maj') maj(source ?? arret('indique le dossier des 3 fichiers'));
+  if (action === 'maj') maj(source ?? arret('indique le dossier de la nouvelle version'));
   else if (['etat', 'essayer', 'garder', 'annuler'].includes(action)) {
     const d = differences(), tout = new Map([...d, ...docsChanges()]);
     if (!tout.size) console.log('Aucun changement : les bots suivent la référence.');
@@ -899,7 +917,8 @@ Réponds en français, direct et court. Cite la source d'une affirmation techniq
 **Où sont les choses**
 
 - Projets : `~/Documents/sev_FactoryAI/<projet>`, le « dossier principal » de chaque projet.
-- Nom : `<projet>` est le nom du dépôt, préfixe `sev_` compris, partout (dossier, handoff, worktree). Tout nouveau dépôt le porte. Si l'utilisateur dit « mon-outil », c'est `sev_mon-outil`.
+- Nom : `<projet>` est le nom complet du dépôt, partout (dossier, handoff, worktree). Tout nouveau dépôt suit cet exemple : si l'utilisateur dit « mon-outil », c'est `sev_mon-outil`.
+- Ces chemins et ces noms sont les vrais. Si un document du modèle en cite d'autres, ce sont ceux-ci qui comptent.
 - Méthode : `~/Documents/sev_FactoryAI/sev_modele-equipe-bots/docs/methode/`. Lis seulement la partie utile. Les fiches font foi pour les rôles ; pour la façon d'ouvrir un bot, c'est cette consigne.
 - Handoff : `Work/<projet>-handoff.md` du dossier principal, jamais une copie dans un worktree.
 
@@ -1380,7 +1399,7 @@ Elles s'appliquent aux sessions de travail, qui tournent dans le projet. La fusi
   "permissions": {
     "disableBypassPermissionsMode": "disable",
     "allow": [
-      "Edit(~/Documents/sev_FactoryAI/*/Work/*-rapport-securite.md)"
+      "Edit(~/**/Work/*-rapport-securite.md)"
     ],
     "deny": [
       "Read(.env)",
@@ -1720,6 +1739,7 @@ Méthode : /cadre, /planifie, /design, /interroge, /verifie, /livre. Ne pas util
 7. Un worktree n'est pas un bac à sable : ne touche à rien hors du projet.
 8. N'utilise pas de sous-agents. Ne modifie pas le handoff : le bot s'en charge.
 9. Un refus « GARDE-FOU » ne se contourne pas, par aucun moyen : adapte-toi, ou arrête et dis-le. Lance `git commit` dans une commande à part.
+10. `README.md` et `LICENSE` viennent du modèle et parlent du kit, pas de ce projet. Au premier commit, sur ta branche : écris le vrai titre et une phrase dans `README.md`, et retire `LICENSE` avec `git rm LICENSE`.
 
 Termine par : fait, preuve (commande et résultat, commit ou fichier), reste à faire.
 ````
@@ -1737,13 +1757,6 @@ Work/*-proposition-*.md
 !.env.example
 .claude/settings.local.json
 node_modules/
-````
-
-<!-- fichier: README.md -->
-````markdown
-# Nom du projet à écrire
-
-Une phrase : ce que fait ce projet, pour qui. À remplacer au premier commit du projet, par le bot qui l'ouvre.
 ````
 
 <!-- fichier: Work/handoff-modele.md -->
@@ -1792,7 +1805,7 @@ Une phrase : ce que fait ce projet, pour qui. À remplacer au premier commit du 
 
 **Classe, valeurs possibles :** `non confidentiel`, `confidentiel`, `confidentiel + anonymisation`. Le script d'envoi lit cette ligne mot pour mot.
 
-`README.md` est à remplacer dans chaque projet. Chaque projet reçoit aussi une copie de `bots/` et de `docs/methode/`, inutile : seules celles du dépôt modèle servent.
+`README.md` et `LICENSE` présentent le kit : chaque projet remplace le premier et retire la seconde (`CLAUDE.md`, règle 10). Chaque projet reçoit aussi une copie de `bots/` et de `docs/methode/`, inutile : seules celles du dépôt modèle servent.
 
 ## 5. La passerelle d'anonymisation : pas encore construite
 
@@ -1834,7 +1847,7 @@ Doc et code d'Orca lus le 22/12/2026 (commit `d7ad6fc`, commandes recontrôlées
 
 | Point | État |
 |---|---|
-| La commande d'extraction et `installer-bots.sh` | **Testés** sous Linux le 29/12/2026 avec les 18 fichiers, en installation neuve et en mise à jour. Version 2.5 passée sur un Mac |
+| La commande d'extraction et `installer-bots.sh` | **Testés** sous Linux le 31/12/2026 avec les 17 fichiers, en installation neuve et en mise à jour. Version 2.5 passée sur un Mac |
 | `releve-usage.mjs` | **Testé** sous Linux sur de faux journaux : doublons, sous-agents, session d'un autre projet, modèle inconnu, ligne abîmée. Pas sur un Mac, ni comparé au compteur d'Orca |
 | `envoi-externe.sh` | **Testé** sous Linux avec de faux `zcode` et `vibe` : les refus (classe, annonce, secret, IP, e-mail, fichier interdit) et les envois. Jamais avec les vrais services |
 | Commandes de Z Code | Options lues dans sa [documentation](https://github.com/zai-org/ZCode/blob/main/apps/zcode-cli/docs/usage/02-cli-reference.md) (en chinois), non essayées. Le moteur livré dans l'app se lance sans écran, d'après le [code d'Orca](https://github.com/stablyai/orca/blob/main/src/shared/agent-launch/installation/zcode-missing-tui.ts). Que la connexion faite dans l'app serve aussi à la commande : **non vérifié** |

@@ -2,7 +2,7 @@
   "permissions": {
     "disableBypassPermissionsMode": "disable",
     "allow": [
-      "Edit(~/Documents/sev_FactoryAI/*/Work/*-rapport-securite.md)"
+      "Edit(~/**/Work/*-rapport-securite.md)"
     ],
     "deny": [
       "Read(.env)",

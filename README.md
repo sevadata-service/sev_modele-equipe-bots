@@ -2,15 +2,19 @@
 
 **Une équipe de 7 bots pour passer d'une idée à un outil qui marche, sans savoir coder.** Tu décris ce que tu veux dans [Orca](https://orca.dev), les bots planifient, codent et vérifient avec Claude Code, et toi seul décides de ce qui est publié.
 
-Version 3.2. Prévu pour un Mac.
+Kit V3.6. Prévu pour un Mac.
 
 ## Commencer
 
-1. Télécharge ce dépôt : bouton **Code**, puis **Download ZIP**.
-2. Ouvre `docs/methode/sev-kit2Survie-Orca-v2-pas-a-pas.html` dans ton navigateur : c'est le guide à cocher.
-3. Lance d'abord le **contrôle de départ** : il dit quoi installer ou mettre à jour.
+Dans le Terminal du Mac, colle cette ligne. L'assistant voit s'il s'agit d'une première installation ou d'une mise à jour, demande avant chaque action, et reprend où tu t'es arrêté :
 
-Les fichiers que le guide demande de télécharger sont dans `docs/methode/`, et l'exemple du bonus 3 dans `docs/`. Le guide te fait créer ton propre dépôt modèle, en privé, sur ton compte GitHub.
+```bash
+zsh -c "$(curl -fsSL https://raw.githubusercontent.com/sevadata-service/sev_modele-equipe-bots/main/docs/methode/assistant-installation-orca.sh)"
+```
+
+Pour tout faire toi-même, bloc par bloc, et y mettre ta touche : suis [le guide](docs/methode/sev-kit2Survie-Orca-v2-pas-a-pas.md). La version à cocher, `docs/methode/sev-kit2Survie-Orca-v2-pas-a-pas.html`, arrive sur ton Mac avec le modèle.
+
+Dans les deux cas, tu obtiens ton propre dépôt modèle, en privé, sur ton compte GitHub.
 
 ## Ce que contient le dépôt
 
@@ -24,7 +28,7 @@ Les fichiers que le guide demande de télécharger sont dans `docs/methode/`, et
 ## À savoir
 
 - Il faut un abonnement Claude payant. Commence petit : le mode Draft suffit pour voir une idée.
-- La version 3.2 a été testée sous Linux, pas encore en entier sur un Mac.
+- La version 3.6 a été testée sous Linux, pas encore en entier sur un Mac.
 - Les garde-fous limitent les erreurs, ce ne sont pas des verrous parfaits.
 - N'écris jamais de mot de passe, de clé ou de donnée client dans un projet.
 
