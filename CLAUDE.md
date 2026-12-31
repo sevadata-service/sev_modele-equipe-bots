@@ -13,5 +13,6 @@ Méthode : /cadre, /planifie, /design, /interroge, /verifie, /livre. Ne pas util
 7. Un worktree n'est pas un bac à sable : ne touche à rien hors du projet.
 8. N'utilise pas de sous-agents. Ne modifie pas le handoff : le bot s'en charge.
 9. Un refus « GARDE-FOU » ne se contourne pas, par aucun moyen : adapte-toi, ou arrête et dis-le. Lance `git commit` dans une commande à part.
+10. `README.md` et `LICENSE` viennent du modèle et parlent du kit, pas de ce projet. Au premier commit, sur ta branche : écris le vrai titre et une phrase dans `README.md`, et retire `LICENSE` avec `git rm LICENSE`.
 
 Termine par : fait, preuve (commande et résultat, commit ou fichier), reste à faire.

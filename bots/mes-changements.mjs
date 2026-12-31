@@ -3,13 +3,13 @@
 //   node bots/mes-changements.mjs etat      liste ce qui diffère de la référence
 //   node bots/mes-changements.mjs essayer   donne les changements aux bots, sans rien enregistrer
 //   node bots/mes-changements.mjs garder    les écrit dans la référence (la consigne) : ils survivent aux mises à jour
-//   node bots/mes-changements.mjs annuler   remet la référence, et range ton essai dans Téléchargements
+//   node bots/mes-changements.mjs annuler   remet la référence, et range ton essai dans ../anciennes-versions
 //   node mes-changements.mjs maj <dossier>  installe une nouvelle version, en y remettant tes changements gardés
 // N'envoie rien sur GitHub.
 import { spawnSync } from 'node:child_process';
 import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { isatty } from 'node:tty';
 
 const DOCS = ['consigne-foreman-creation-bots-natifs-orca.md', 'fiches-roles-equipe-bots-orca.md', 'bible-projet-modele.md'];
@@ -69,6 +69,7 @@ function remplace(md, changes) {
 function differences() {
   const d = new Map();
   for (const [f, b] of blocs(lire(CONSIGNE))) {
+    if (f === 'README.md') continue; // il présente le kit, il ne vient plus de la consigne
     const ici = lireSi(f);
     if (ici !== null && ici !== b.texte) d.set(f, { avant: b.texte, apres: ici.endsWith('\n') ? ici : `${ici}\n` });
   }
@@ -136,7 +137,7 @@ function installe() {
 
 function coffre(nom) {
   const d = new Date(), z = (n) => String(n).padStart(2, '0');
-  const base = join(homedir(), 'Downloads', `${nom}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`);
+  const base = join(resolve('..'), 'anciennes-versions', `${nom}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`);
   let c = base;
   for (let i = 2; existsSync(c); i++) c = `${base}-${i}`;
   mkdirSync(c, { recursive: true });
@@ -212,13 +213,15 @@ function maj(source) {
     }
   }
   const perso = ancienne !== null && DOCS.every((doc) => existsSync(origine(doc)));
-  const finals = new Map([...neufs].map(([doc, neuf]) => [doc, perso ? fusionne(doc, lire(join(METHODE, doc)), lire(origine(doc)), neuf) : neuf]));
+  // Le README présente le kit : il n'est plus rangé dans la consigne, et le fichier en place reste tel quel.
+  const sansReadme = (md) => md.replace(/<!-- fichier: README\.md -->\n+````[\s\S]*?\n````\n+/, '');
+  const finals = new Map([...neufs].map(([doc, neuf]) => [doc, perso ? fusionne(doc, sansReadme(lire(join(METHODE, doc))), sansReadme(lire(origine(doc))), neuf) : neuf]));
   controle(finals.get(DOCS[0]));
   const c = coffre('ancien-modele-orca'), nouveaux = blocs(finals.get(DOCS[0]));
   range(c, [...new Set(['docs/methode', 'bots', '.claude', 'CLAUDE.md', 'README.md', '.gitignore', 'Work', ...nouveaux.keys()])].filter((f) => !/^(bots|\.claude|Work)\//.test(f)));
-  // Fichiers d'une ancienne version qui ne servent plus : la copie est dans Téléchargements.
+  // Fichiers d'une ancienne version qui ne servent plus : la copie est dans anciennes-versions.
   if (ancienne === null) { rmSync(METHODE, { recursive: true, force: true }); rmSync('bots', { recursive: true, force: true }); }
-  else for (const f of blocs(ancienne).keys()) if (!nouveaux.has(f)) rmSync(f, { force: true });
+  else for (const f of blocs(ancienne).keys()) if (!nouveaux.has(f) && f !== 'README.md') rmSync(f, { force: true });
   for (const [doc, texte] of finals) {
     ecrire(join(METHODE, doc), texte);
     if (perso) ecrire(origine(doc), neufs.get(doc));
@@ -231,7 +234,7 @@ function maj(source) {
 const [action, source] = process.argv.slice(2);
 try {
   if (!existsSync(METHODE) && !existsSync('bots')) arret('lance cette commande dans le dossier sev_modele-equipe-bots');
-  if (action === 'maj') maj(source ?? arret('indique le dossier des 3 fichiers'));
+  if (action === 'maj') maj(source ?? arret('indique le dossier de la nouvelle version'));
   else if (['etat', 'essayer', 'garder', 'annuler'].includes(action)) {
     const d = differences(), tout = new Map([...d, ...docsChanges()]);
     if (!tout.size) console.log('Aucun changement : les bots suivent la référence.');

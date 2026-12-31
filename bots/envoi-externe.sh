@@ -7,7 +7,7 @@
 # Code de sortie : 0 fait, 1 erreur, 3 classe qui interdit, 4 contenu suspect, 5 outil absent ou en échec.
 set -euo pipefail
 export LC_ALL=C
-RACINE="${SEV_RACINE:-$HOME/Documents/sev_FactoryAI}"
+RACINE="${SEV_RACINE:-$(cd "$(dirname "$0")/../.." && pwd)}"   # le dossier de travail : celui qui contient le modele
 APP_ZCODE="${SEV_ZCODE_APP:-/Applications/ZCode.app/Contents/Resources/glm/zcode.cjs}"
 DELAI_AVIS=600
 DELAI_CODE=1800
