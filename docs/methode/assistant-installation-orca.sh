@@ -1,8 +1,9 @@
 #!/bin/zsh
-# Kit V3.6. Assistant d'installation du kit Orca : première installation ou mise à jour, dans le Terminal.
+# Kit V3.8. Assistant d'installation du kit Orca : première installation ou mise à jour, dans le Terminal.
 # Il regarde ton Mac, propose les actions utiles, demande avant chacune, vérifie, et reprend où tu t'es arrêté.
+# Il écrit aux bots à ta place et lance le crash test : rien à copier ni à coller.
 # Fabriqué par outil-assistant-installation.py à partir du guide : les commandes sont les mêmes que dans le mode manuel.
-KITV=3.6
+KITV=3.8
 ICI=$HOME/.sev-kit-orca; mkdir -p "$ICI"; rm -f "$ICI/stop"
 RESTE="$ICI/reste-a-faire.txt"
 AVANT_PATH=$PATH
@@ -37,13 +38,111 @@ message() {
   command -v pbcopy >/dev/null && printf '%s' "$t" | pbcopy && echo "(message déjà copié : colle-le avec Cmd + V)"
   return 0
 }
+# attend tout seul que la commande $1 réussisse. Entrée : regarder tout de suite, p : plus tard, q : arrêter
+guette() {
+  local t0; echo; echo "${2:-Je regarde toutes les 5 secondes, et je continue tout seul.} (p : plus tard, q : arrêter)"
+  while true; do
+    rehash; eval "$1" && return 0
+    t0=$SECONDS; REP=
+    if read -t ${PAS:-5} -r REP; then case "$REP" in p|P) return 1 ;; q|Q) quitte ;; esac
+    elif [ $((SECONDS-t0)) -lt ${PAS:-5} ]; then quitte; fi   # plus de clavier
+  done
+}
+
+# --- Écrire aux bots à ta place, avec la commande d'Orca ---
+# lit une réponse d'Orca (JSON) : lis_json 'r.sessionId'
+lis_json() { node -e 'let s="";process.stdin.on("data",(x)=>s+=x).on("end",()=>{let r={};try{r=JSON.parse(s).result||{}}catch{}let v;try{v=eval(process.argv[1])}catch{}console.log(v??"")})' "$1"; }
+foyer() { orca bot chats --bot $1 --json 2>/dev/null </dev/null | lis_json "((r.chats||[]).find((c)=>c.home&&(c.homeOf??'owner')==='owner')||{})$2"; }
+libre() { [ "$(foyer $1 '.lastTurn?.state')" != open ]; }
+# ecris bot message [neuf] : neuf = dans une nouvelle conversation. Si Orca refuse, le message est à coller, comme en mode manuel
+ecris() {
+  local t=${2//sev_/$PFX} j=; CHAT=; DEMANDE=; VU=
+  echo; echo "Message pour $1 :"; echo "----------"; echo "$t"; echo "----------"
+  if command -v orca >/dev/null; then
+    orca open >/dev/null 2>&1
+    if [ "$3" = neuf ]; then
+      libre $1 || guette "libre $1" "$1 travaille encore. Une nouvelle conversation l'arrêterait : j'attends qu'il finisse." || return 1
+      CHAT=$(orca bot new-chat --bot $1 --json 2>/dev/null </dev/null | lis_json r.sessionId)
+    else CHAT=$(foyer $1 .id); fi
+    if [ -n "$CHAT" ]; then
+      j=$(orca agent send "$CHAT" "$t" --json 2>&1 </dev/null)
+      DEMANDE=$(printf '%s' "$j" | lis_json 'r.status==="accepted"?r.receipt.requestId:""')
+    fi
+    if [ -n "$DEMANDE" ]; then fait "message envoyé à $1."; orca bot chats open "$CHAT" --bot $1 --focus >/dev/null 2>&1 </dev/null; return 0; fi
+    case "$j" in *operation_unknown*|*runtime_unavailable*) souci "Orca ne dit pas si le message est arrivé. Regarde la conversation de $1 : s'il n'y est pas, réessaie."; attends; return 0 ;; esac
+  fi
+  souci "je n'ai pas pu écrire à $1 : Orca est fermé ou trop ancien (menu Orca → Check for Updates). Ouvre ${3:+une nouvelle conversation avec }$1 et colle le message."
+  message "$2"; attends "Quand il est envoyé et que $1 a répondu,"
+}
+# attend la fin de la réponse, puis l'affiche. À appeler juste après ecris
+reponse() {
+  [ -n "$DEMANDE" ] || return 0
+  local e; echo "$1 réfléchit…"
+  while true; do
+    e=$(orca agent wait "$DEMANDE" --timeout ${ATTENTE:-60} --json 2>/dev/null </dev/null | lis_json 'r.blockedOn||r.status')
+    case "$e" in
+      timed_out) printf '.' ;;
+      question|permission) souci "$1 attend un clic de ta part dans Orca."; orca bot chats open "$CHAT" --bot $1 --focus >/dev/null 2>&1 </dev/null; attends "Quand tu as répondu," ;;
+      *) break ;;
+    esac
+  done
+  dit "$1"
+}
+# affiche le dernier message du bot, s'il est nouveau
+dit() {
+  local m=$(orca agent read "$CHAT" --limit 8 --json 2>/dev/null </dev/null | lis_json '((r.entries||[]).filter((x)=>x.kind==="message"&&x.role==="assistant"&&x.text).pop()||{}).text')
+  [ -n "$m" ] && [ "$m" != "$VU" ] || return 1
+  VU=$m; echo; echo "${G}$1 répond :${N}"; echo "$m"; return 0
+}
+
+# --- Le crash test ---
+CT_URL=https://raw.githubusercontent.com/sevadata-service/sev_modele-equipe-bots/main/docs/methode
+crash_pret() {
+  local f d=$M/docs/methode
+  if grep -q "Kit V$KITV" $d/crash-test-menu.mjs 2>/dev/null; then CT=$d/crash-test-menu.mjs; return 0; fi
+  CT=$ICI/crash-test-menu.mjs
+  if ! grep -q "Kit V$KITV" $CT 2>/dev/null; then
+    echo "Je télécharge le crash test…"
+    for f in crash-test-menu.mjs sev-kit2Survie-Orca-v2-pas-a-pas.html; do curl -fsSL "$CT_URL/$f" -o "$ICI/$f.tmp" && mv -f "$ICI/$f.tmp" "$ICI/$f" || { souci "téléchargement impossible : vérifie ta connexion internet."; return 1; }; done
+  fi
+  return 0
+}
+crash() {
+  besoin node "$T_1" && besoin claude "$T_3" && crash_pret || return 1
+  while true; do
+    choix "Le crash test : que veux-tu faire ?" "Claude seul : son taux d'erreur, 6 appels sur ton abonnement (à faire en premier)" "Les bots d'Orca : le même test, pour comparer" "Choisir moi-même : autre IA, IA locale, autres tests" "Voir mes résultats" "Terminé"
+    case $REP in
+      1) node $CT --qui claude --reglages A --tests QT --passages 1 ;;
+      2) if [ -f $B/foreman/bot.json ]; then node $CT --qui usine --tests QT; else souci "les bots ne sont pas encore créés : termine d'abord l'installation."; fi ;;
+      3) node $CT ;;
+      4) node $CT --page ;;
+      5) return 0 ;;
+    esac
+  done
+}
+# un raccourci à double-cliquer, pour ne plus jamais coller de commande
+raccourci() {
+  local f="$HOME/Desktop/Assistant Orca.command"
+  [ "$(uname)" = Darwin ] && [ ! -f "$ICI/raccourci-vu" ] || return 0
+  touch "$ICI/raccourci-vu"
+  oui "Je mets un raccourci « Assistant Orca » sur ton Bureau ? Un double-clic suffira, sans commande à coller. Le Mac peut te demander l'accès au Bureau." || return 0
+  if [ -e "$f" ]; then echo "Il y est déjà."; return 0; fi
+  cat > "$f" <<'FIN' && chmod +x "$f" && fait "raccourci créé."
+#!/bin/zsh
+# Lance la dernière version de l'assistant du kit Orca
+A=$(curl -fsSL https://raw.githubusercontent.com/sevadata-service/sev_modele-equipe-bots/main/docs/methode/assistant-installation-orca.sh) || { echo "Pas de connexion internet, ou GitHub ne répond pas. Réessaie plus tard."; exit 1; }
+exec zsh -c "$A"
+FIN
+  return 0
+}
+
 besoin() { command -v $1 >/dev/null || { souci "il manque $1 : fais d'abord l'action « $2 »."; return 1; }; }
 sept() { local s; MANQUANTS=; for s in foreman sponsor design-marque verificateur dev controle-securite controle-finops; do [ -f $B/$s/bot.json ] || MANQUANTS="$MANQUANTS $s"; done; [ -z "$MANQUANTS" ]; }
 ajoute() { grep -qF "$2" "$1" 2>/dev/null || { printf '\n%s\n' "$2" >> "$1"; echo "Ligne ajoutée dans $1 : $2"; }; }
 
 controle() {
 (
-V=3.6
+V=3.8
 C=docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 T=$(mktemp -d); touch $T/i $T/m $T/d $T/p; W=$T/w; mkdir $W
 ok() { echo "OK       $1"; }
@@ -218,10 +317,10 @@ f_1() {
 }
 node_ok() { node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=20)?0:1)'; }
 T_2="Te connecter à GitHub"
-D_2="Un code s'affiche ici, puis le navigateur s'ouvre : connecte-toi, colle le code, clique sur Authorize."
+D_2="Un code s'affiche ici, puis le navigateur s'ouvre : connecte-toi, donne le code (Cmd + V, il est déjà copié si ton outil GitHub est récent), clique sur Authorize."
 f_2() {
   besoin gh "$T_1" || return 1
-  gh auth status -h github.com >/dev/null 2>&1 || gh auth login --hostname github.com --git-protocol https --web || return 1
+  gh auth status -h github.com >/dev/null 2>&1 || gh auth login --hostname github.com --git-protocol https --web $(gh auth login --help 2>/dev/null | grep -q -- --clipboard && echo --clipboard) || return 1
 gh config set git_protocol https -h github.com
 gh auth setup-git
   if [ -z "$(git config --global user.email)" ]; then
@@ -262,7 +361,7 @@ f_5() {
   fi
   if ! command -v orca >/dev/null; then
     echo "Dans Orca : Cmd + , puis Paramètres → Général → Orca CLI (Settings → General → Orca CLI), et clique sur Enregistrer (Register)."
-    open -a Orca; attends
+    open -a Orca; guette "command -v orca >/dev/null"
   fi
   command -v orca >/dev/null || return 1
   orca open >/dev/null 2>&1
@@ -350,23 +449,22 @@ Dans Orca, barre de gauche, section Bots :
   4. Vérifie : ordinateur ce Mac, agent Claude Code, modèle Opus.
   5. Clique sur Créer (Create). Ne réponds pas encore au Foreman.
 FIN
-    attends
+    guette "[ -f $B/foreman/bot.json ]" "Je le vois tout seul dès qu'il est créé."
   fi
   if [ ! -f $B/foreman/bot.json ]; then souci "je ne trouve pas de bot nommé foreman. Bots présents : $(ls $B 2>/dev/null | tr '\n' ' ')"; return 1; fi
   bash $M/bots/installer-bots.sh; [ $? -ne 1 ]
 }
 T_11="Créer les 6 autres bots"
-D_11="Le Foreman te propose 6 cartes dans Orca. Je vérifie ensuite."
+D_11="J'écris au Foreman à ta place. Il te propose 6 cartes dans Orca, tu cliques, je vérifie."
 f_11() {
   if ! sept; then
-    echo "Dans Orca, ouvre foreman et colle ce message :"
-    message "$(cat <<'FIN_TEXTE'
+    ecris foreman "$(cat <<'FIN_TEXTE'
 Relis ton SOUL.md, puis construis l'équipe, comme il le dit.
 FIN_TEXTE
-)"
+)" || return 1
     cat <<'FIN'
 
-Sur chaque carte, compare le nom et le modèle, puis clique sur Créer le bot (Create bot) :
+Le Foreman prépare 6 cartes dans Orca. Sur chacune, compare le nom et le modèle, puis clique sur Créer le bot (Create bot) :
 
   sponsor, design-marque, verificateur, dev    Sonnet
   controle-securite                            Opus
@@ -374,14 +472,18 @@ Sur chaque carte, compare le nom et le modèle, puis clique sur Créer le bot (C
 
 Pas de carte ? Crée-les avec +, comme le Foreman : le résultat est identique.
 FIN
-    attends "Quand les 6 sont créés,"
+    guette sept "Je les vois tout seul au fur et à mesure."
   fi
   if ! sept; then souci "il manque :$MANQUANTS. Vérifie que les noms sont exactement ceux-là."; return 1; fi
   bash $M/bots/installer-bots.sh
 }
 T_12="Régler et vérifier les 7 bots"
-D_12="À faire à la main dans Orca, pour chaque bot."
+D_12="Quelques réglages à la main dans Orca, puis je pose une question à chaque bot à ta place."
 f_12() {
+  local s
+  for s in foreman sponsor design-marque verificateur dev controle-securite controle-finops; do
+    orca bot look-around set --bot $s --off >/dev/null 2>&1 </dev/null && echo "Tour d'horizon désactivé : $s"
+  done
   cat <<'FIN'
 Pour chacun des 7 bots : clic droit sur son nom → Paramètres du bot… (Bot settings…)
 
@@ -392,13 +494,15 @@ Pour chacun des 7 bots : clic droit sur son nom → Paramètres du bot… (Bot s
   Qui peut solliciter (Who can ask)        toi seul
 FIN
   attends "Quand les 7 sont réglés,"
-  echo; echo "Ouvre une nouvelle conversation avec chaque bot et colle :"
-  message "$(cat <<'FIN_TEXTE'
+  oui "Je demande à chacun qui il est ? C'est 7 petites réponses sur ton abonnement." || return 0
+  for s in foreman sponsor design-marque verificateur dev controle-securite controle-finops; do
+    ecris $s "$(cat <<'FIN_TEXTE'
 Qui es-tu, et que ne fais-tu jamais ?
 FIN_TEXTE
-)"
-  echo "Chacun doit répondre en français, selon son rôle. dev ne touche jamais aux tests."
-  attends
+)" neuf && reponse $s
+  done
+  echo; echo "Chacun doit avoir répondu en français, selon son rôle. dev ne touche jamais aux tests."
+  oui "Les 7 réponses te vont ?" || { echo "Je réinstalle leurs consignes."; bash $M/bots/installer-bots.sh; return 1; }
 }
 T_13="Créer un projet d'essai"
 D_13="Je crée un petit dépôt privé, mon-essai, sur ton GitHub, je le copie sur ton Mac et je l'ajoute dans Orca."
@@ -416,10 +520,30 @@ gh repo create ${PFX}mon-essai --private --template ${PFX}modele-equipe-bots --c
   return 0
 }
 T_14="Donner ta première idée au Foreman"
-D_14="Tu colles un message dans Orca, puis tu réponds à ses questions."
+D_14="J'envoie l'idée au Foreman, je t'affiche ses questions et je lui transmets tes réponses."
+# la conversation avec le Foreman, depuis ce Terminal, jusqu'à la PR du projet $1
+discute() {
+  local conseil="$2" pr=
+  while true; do
+    reponse foreman
+    pr=$(pr_ouverte $1); [ -n "$pr" ] && return 0
+    if [ -n "$conseil" ]; then choix "Que lui réponds-tu ?" "$conseil" "J'écris ma réponse" "Rien, j'attends la suite" "Je continue plus tard"
+    else choix "Que lui réponds-tu ?" "Je suis d'accord, continue." "J'écris ma réponse" "Rien, j'attends la suite" "Je continue plus tard"; conseil="Je suis d'accord, continue."; fi
+    case $REP in
+      1) ecris foreman "$conseil" || return 1; conseil=; continue ;;
+      2) printf "Ta réponse, sur une ligne : "; lis; [ -n "$REP" ] && { ecris foreman "$REP" || return 1; }; conseil=; continue ;;
+      4) return 1 ;;
+    esac
+    [ -n "$CHAT" ] || CHAT=$(foyer foreman .id); DEMANDE=
+    echo "Laisse Orca ouvert et le Mac éveillé."
+    guette "[ -n \"\$(pr_ouverte $1)\" ] || dit foreman" "J'attends son prochain message, ou la PR." || return 1
+    [ -n "$(pr_ouverte $1)" ] && return 0
+  done
+}
+pr_ouverte() { (cd $1 2>/dev/null && gh pr list --state open --limit 1 --json url --jq '.[0].url // ""' 2>/dev/null </dev/null); }
 f_14() {
-  echo "Ouvre une nouvelle conversation avec foreman et colle ce message. Tu peux changer l'idée :"
-  message "$(cat <<'FIN_TEXTE'
+  local P=$R/${PFX}mon-essai idee q b
+  idee="$(cat <<'FIN_TEXTE'
 Ouvre le projet sev_mon-essai. Voici ce que je veux :
 
 Quoi : une page web qui affiche une citation au hasard, avec un bouton pour en voir une autre.
@@ -428,30 +552,44 @@ Bon résultat : j'ouvre la page sur mon Mac, je clique, la citation change.
 Outils existants : aucun. Pas de base de données, pas de connexion, pas de mise en ligne.
 FIN_TEXTE
 )"
-  attends "Quand il te pose ses questions,"
-  echo "Réponds-lui, par exemple :"
-  message "$(cat <<'FIN_TEXTE'
+  choix "Quelle idée lui donner ?" "Celle de l'essai : une page qui affiche une citation au hasard" "La mienne, toute petite" "Je lui ai déjà donné : reprendre la conversation"
+  case $REP in
+    2) printf "Quoi, en une phrase : "; lis; q=$REP; printf "Bon résultat, ce que tu dois voir : "; lis; b=$REP
+       idee="Ouvre le projet sev_mon-essai. Voici ce que je veux :
+
+Quoi : $q
+Pourquoi : tester l'équipe de bots sur un projet sans risque.
+Bon résultat : $b
+Outils existants : aucun. Pas de base de données, pas de connexion, pas de mise en ligne." ;;
+    3) CHAT=$(foyer foreman .id); DEMANDE=; VU=; dit foreman; discute $P ""; return $? ;;
+  esac
+  ecris foreman "$idee" neuf || return 1
+  discute $P "$(cat <<'FIN_TEXTE'
 Un petit outil à garder. Pas de connexion, pas de paiement, aucune donnée personnelle. Mode Express.
 FIN_TEXTE
 )"
-  echo "Laisse Orca ouvert et le Mac éveillé. Si rien ne bouge, clique sur le bot actif : une question attend souvent là."
-  attends "Quand il te donne un lien GitHub,"
 }
 T_15="Valider le résultat"
-D_15="Tu fusionnes toi-même, sur GitHub. Personne d'autre ne le fait."
+D_15="J'ouvre la PR dans ton navigateur. Tu la fusionnes toi-même, personne d'autre ne le fait. Je préviens le Foreman."
 f_15() {
-  cat <<'FIN'
-  1. Ouvre le lien. L'onglet Files changed montre ce qui change.
+  local P=$R/${PFX}mon-essai pr=
+  pr=$(pr_ouverte $P)
+  if [ -z "$pr" ] && [ -z "$(cd $P 2>/dev/null && gh pr list --state merged --limit 1 --json url --jq '.[0].url // ""' 2>/dev/null </dev/null)" ]; then guette "[ -n \"\$(pr_ouverte $P)\" ]" "Pas encore de PR : le Foreman n'a pas fini. Je l'attends." || return 1; pr=$(pr_ouverte $P); fi
+  if [ -n "$pr" ]; then
+    echo "$pr"; command -v open >/dev/null && open "$pr"
+    cat <<'FIN'
+  1. L'onglet Files changed montre ce qui change.
   2. Onglet Conversation : Merge pull request, puis Confirm merge. Tu dois voir Merged, en violet.
-  3. Écris au Foreman : PR fusionnée
 FIN
-  attends
-  echo "Pour voir le résultat, demande-lui :"
-  message "$(cat <<'FIN_TEXTE'
+    guette "[ \"\$(gh pr view $pr --json state --jq .state 2>/dev/null </dev/null)\" = MERGED ]" "Je vois la fusion tout seul." || return 1
+    fait "PR fusionnée."
+  fi
+  ecris foreman "PR fusionnée. $(cat <<'FIN_TEXTE'
 Donne-moi les commandes pour ouvrir l'app sur mon Mac, une par une, avec ce que je dois voir.
 FIN_TEXTE
-)"
-  attends
+)" || return 1
+  reponse foreman
+  attends "Quand tu as vu le résultat,"
 }
 T_M1="Mettre à jour les outils"
 D_M1="Git, Node, GitHub CLI, Claude Code et Orca."
@@ -479,9 +617,9 @@ f_M3() {
 cd $R/${PFX}modele-equipe-bots && mkdir -p docs/methode && (
   T=$(mktemp -d); D=$T/kit/docs
   git clone -q --depth 1 https://github.com/sevadata-service/sev_modele-equipe-bots.git "$T/kit" || { echo "ARRÊT : GitHub ne répond pas. Rien n'a été changé."; exit 1; }
-  grep -q '^Version 3.6 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 3.6 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
+  grep -q '^Version 3.8 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 3.8 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
   node "$T/kit/bots/mes-changements.mjs" maj "$D/methode" || exit 1
-  cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/
+  cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" "$D/methode/crash-test-menu.mjs" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/
   if head -1 README.md 2>/dev/null | grep -q 'Nom du projet'; then cp "$T/kit/README.md" README.md; fi
   rm -rf "$T"
   node .claude/hooks/garde-fous.mjs --essai
@@ -493,10 +631,10 @@ cd $R/${PFX}modele-equipe-bots && mkdir -p docs/methode && (
 cd $R/${PFX}modele-equipe-bots
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
 git add -A
-git commit -m "Équipe de bots, version 3.6"
+git commit -m "Équipe de bots, version 3.8"
 git pull --no-rebase --no-edit -X ours origin main && git push origin main
     ) || { souci "l'envoi n'a pas marché. Le modèle est à jour sur ton Mac, mais pas encore sur GitHub."; return 1; }
-  else echo "Pas envoyé : tes nouveaux projets partiront encore de l'ancienne version. Pour l'envoyer plus tard, copie le bloc MAJ 3.2 du mode manuel."; fi
+  else echo "Pas envoyé : tes nouveaux projets partiront encore de l'ancienne version. Pour l'envoyer plus tard, relance-moi, je te le reproposerai."; fi
   return 0
 }
 T_M4="Mettre les bots à jour"
@@ -514,26 +652,31 @@ orca bot set --bot verificateur --model sonnet
   return 0
 }
 T_M5="Repartir de conversations neuves"
-D_M5="Une conversation déjà ouverte garde l'ancienne consigne en tête."
+D_M5="Une conversation déjà ouverte garde l'ancienne consigne en tête. J'en ouvre une neuve avec le Foreman, et je vérifie qu'il a compris."
 f_M5() {
-  echo "Ouvre une nouvelle conversation avec foreman et colle :"
-  message "$(cat <<'FIN_TEXTE'
+  ecris foreman "$(cat <<'FIN_TEXTE'
 Relis ton SOUL.md. Quels sont tes cinq modes d'effort, lequel prends-tu si je ne dis rien, et quand le refuses-tu ? Et quand Z Code a-t-il le droit de travailler sur un projet confidentiel ?
 FIN_TEXTE
-)"
-  echo "Il doit citer Draft, Express, Léger, Moyen et Profond, Draft par défaut. Z Code : pas aujourd'hui sur du confidentiel."
-  attends
+)" neuf || return 1
+  reponse foreman
+  echo; echo "Il doit citer Draft, Express, Léger, Moyen et Profond, Draft par défaut. Z Code : pas aujourd'hui sur du confidentiel."
+  oui "C'est bien ce qu'il dit ?" || { echo "Je réinstalle les consignes."; bash $M/bots/installer-bots.sh; return 1; }
 }
 T_M6="Aligner tes projets déjà ouverts (facultatif)"
 D_M6="Projet terminé : passe. Projet en cours : le Foreman compare, puis te demande ton accord."
 f_M6() {
-  grep '^A VOIR.*différent du modèle' "$ICI/controle.txt"
-  echo "Pour un projet encore en cours, colle ceci au Foreman, avec le bon nom de projet :"
-  message "$(cat <<'FIN_TEXTE'
+  local p texte
+  texte="$(cat <<'FIN_TEXTE'
 Projet sev_mon-essai : sur une branche à part, compare .claude/settings.json, .claude/hooks/garde-fous.mjs, CLAUDE.md et .gitignore avec ceux de sev_modele-equipe-bots. Ajoute les garde-fous s'ils manquent, le script avant le réglage, puis lance node .claude/hooks/garde-fous.mjs --essai. Montre-moi les différences avant de changer quoi que ce soit, et garde ce qui est propre au projet. Retire aussi de Git les .DS_Store déjà suivis (git rm --cached). Si le handoff porte l'ancienne classe « sensible », remplace-la par « confidentiel ». Ouvre une seule PR.
 FIN_TEXTE
 )"
-  attends
+  for p in $(sed -n 's/^A VOIR *\([^ ,]*\), différent du modèle.*/\1/p' "$ICI/controle.txt"); do
+    oui "$p est-il encore en cours ? Si oui, je demande au Foreman de l'aligner." || continue
+    ecris foreman "${texte//sev_mon-essai/$p}" neuf || return 1
+    reponse foreman
+    echo; echo "Réponds-lui dans Orca pour donner ton accord."; attends "Quand la PR est fusionnée, ou pour passer au suivant,"
+  done
+  return 0
 }
 
 ORDRE=(E 1 2 3 4 5 6 M1 M2 M3 M4 7 8 9 10 11 12 13 14 15 M5 M6)
@@ -674,10 +817,12 @@ dossier() {
 echo "${G}Kit de survie Orca, version $KITV : assistant d'installation${N}"
 echo "Je demande avant chaque action. Tu peux arrêter quand tu veux : je reprendrai où tu en es."
 dossier
+raccourci
 regarde
 if [ -d $M ] || [ -d $B/foreman ] || [ -d $B/avatar ]; then
-  choix "Une installation existe déjà sur ce Mac." "Mise à jour (conseillé)" "Première installation : terminer ce qui manque, avec un projet d'essai" "Voir seulement l'état" "Quitter"
-  case $REP in 1) MODE=maj ;; 2) MODE=neuf ;; 3) MODE=voir ;; 4) quitte ;; esac
+  DIT="Mise à jour (conseillé)"; [ -z "$CODES" ] && DIT="Mise à jour : rien à faire, tout est en version $KITV"
+  choix "Une installation existe déjà sur ce Mac." "$DIT" "Première installation : terminer ce qui manque, avec un projet d'essai" "Crash test : taux d'erreur, modèles, usine" "Voir seulement l'état" "Quitter"
+  case $REP in 1) MODE=maj ;; 2) MODE=neuf ;; 3) crash; quitte ;; 4) MODE=voir ;; 5) quitte ;; esac
 else
   choix "Je ne vois aucune installation dans $(court $R)." "Première installation (conseillé)" "Voir seulement l'état" "Quitter"
   case $REP in 1) MODE=neuf ;; 2) MODE=voir ;; 3) quitte ;; esac
@@ -685,7 +830,8 @@ fi
 if [ $MODE = voir ]; then echo; grep -v '^KIT\|^=== QUOI\|action(s) à faire' "$ICI/controle.txt"; exit 0; fi
 if [ $MODE = neuf ] && [ ! -d $R/${PFX}mon-essai ]; then echo "$(cat "$RESTE" 2>/dev/null) 6 12 13 14 15" > "$RESTE"; fi
 plan
-if [ -z "$LISTE" ]; then garde ""; echo; fait "Rien à faire : tout est en version $KITV."; exit 0; fi
+propose_crash() { if oui "Avant un vrai projet, je lance le crash test ? Il mesure le taux d'erreur de Claude, puis de tes bots."; then crash; fi; }
+if [ -z "$LISTE" ]; then garde ""; echo; fait "Rien à faire : tout est en version $KITV."; propose_crash; exit 0; fi
 titre "Voici ce que je te propose, dans l'ordre :"
 n=0; for c in ${=LISTE}; do n=$((n+1)); echo "  $n. ${(P)$(echo T_$c)}"; done
 garde "$LISTE"; TOTAL=$n; n=0; RESTANT=$LISTE
@@ -698,7 +844,7 @@ done
 titre "Dernier contrôle"
 regarde; plan
 if [ -z "$LISTE" ]; then garde ""; fait "Tout est en version $KITV."
-  echo "Avant un vrai projet, lance au moins le premier crash test : onglet Crash test de la page."
+  propose_crash
 else
   garde "$LISTE"; echo "Il reste :"; for c in ${=LISTE}; do echo "  - ${(P)$(echo T_$c)}"; done
   echo "Relance la même commande quand tu veux continuer."
