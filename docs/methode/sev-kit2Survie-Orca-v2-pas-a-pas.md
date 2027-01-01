@@ -1,15 +1,15 @@
-# Kit de survie Orca V3.6 : le guide
+# Kit de survie Orca V3.8 : le guide
 
-Version 3.6 du 31/12/2026 pour un Mac. Aucune connaissance technique demandée.
+Version 3.8 du 31/12/2026 pour un Mac. Aucune connaissance technique demandée.
 
 Deux façons de faire, même résultat :
 
-- **L'assistant**, conseillé : une seule commande, il fait le reste avec toi.
+- **L'assistant**, conseillé : une seule commande, il fait le reste avec toi, sans copier-coller.
 - **Le mode manuel** : tu copies chaque bloc toi-même, et tu peux y changer ce que tu veux.
 
 ## Assistant d'installation
 
-**Un seul script pour tout, la première installation et la mise à jour.** Il cherche ton dossier de travail, te demande s'il convient, puis avance avec toi. Tu choisis le dossier et le début des noms de tes projets.
+**Un seul script pour tout : la première installation, la mise à jour et le crash test.** Il cherche ton dossier de travail, te demande s'il convient, puis avance avec toi. Tu choisis le dossier et le début des noms de tes projets.
 
 Ouvre le Terminal (`Cmd` + `Espace`, écris `Terminal`, puis `Entrée`), colle cette ligne et appuie sur `Entrée` :
 
@@ -21,13 +21,17 @@ zsh -c "$(curl -fsSL https://raw.githubusercontent.com/sevadata-service/sev_mode
 
 - **Il demande avant chaque action**, et avant tout envoi sur ton GitHub.
 - **Il vérifie après.** Si ça rate, tu choisis : réessayer, passer ou quitter.
-- **Tu peux arrêter quand tu veux.** Relance la même ligne : il reprend où tu en étais.
+- **Il écrit aux bots à ta place**, dans Orca, et t'affiche leurs réponses. Tu réponds depuis le Terminal.
+- **Il lance le crash test** et ouvre la page avec tes résultats.
+- **Tu peux arrêter quand tu veux.** Il reprend où tu en étais.
+- **La prochaine fois, un double-clic suffit** : il te propose un raccourci « Assistant Orca » sur ton Bureau.
 - **Il te laisse la main pour quelques gestes** : te connecter, régler Orca, créer les bots, fusionner. Il dit où cliquer, puis attend.
 
 **Sinon :**
 
 - `404` : l'assistant n'est pas encore sur GitHub. Passe par le mode manuel.
 - `Could not resolve host` : pas de connexion internet.
+- `je n'ai pas pu écrire` : ton Orca est trop ancien ou fermé. Mets-le à jour (menu Orca → Check for Updates). En attendant, le message est copié : tu le colles toi-même.
 
 Pour voir ou changer les commandes toi-même, suis le mode manuel, juste dessous. Tu peux passer de l'un à l'autre : les deux partent du contrôle de départ.
 
@@ -77,7 +81,7 @@ Pour chaque nouveau projet : étapes 13 à 15.
 
 ```bash
 (
-V=3.6
+V=3.8
 C=docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 T=$(mktemp -d); touch $T/i $T/m $T/d $T/p; W=$T/w; mkdir $W
 ok() { echo "OK       $1"; }
@@ -443,7 +447,7 @@ mkdir -p ~/Documents/sev_FactoryAI && cd ~/Documents/sev_FactoryAI && (
 grep -oE '^Version [0-9.]+' ~/Documents/sev_FactoryAI/sev_modele-equipe-bots/docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 ```
 
-**Tu dois voir** `Version 3.6`.
+**Tu dois voir** `Version 3.8`.
 
 **Sinon :** un numéro plus petit : fais MAJ 3. `No such file` : GitHub n'avait pas fini la copie. Attends un peu, lance `cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && git pull origin main`, puis recommence le 7.2.
 
@@ -745,11 +749,11 @@ Donne-moi les commandes pour ouvrir l'app sur mon Mac, une par une, avec ce que 
 
 **Fais :** relance la commande du contrôle de départ.
 
-**Tu dois voir**, à la fin : `Rien : tout est en version 3.6.`
+**Tu dois voir**, à la fin : `Rien : tout est en version 3.8.`
 
 **Sinon :** colle la ligne `KIT` sous le contrôle de départ : tes nouvelles actions s'affichent. Une ligne `A VOIR` ou `ABSENT` ne bloque rien.
 
-**N'oublie pas le crash test.** Lance au moins le test 1 en Draft (onglet Crash test).
+**N'oublie pas le crash test.** Relance l'assistant et choisis « Crash test ».
 
 - [ ] Étape 16 faite. Tu sais utiliser ton équipe de bots.
 
@@ -842,9 +846,9 @@ echo "--- Projets dans Orca :"; orca repo list
 cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && mkdir -p docs/methode && (
   T=$(mktemp -d); D=$T/kit/docs
   git clone -q --depth 1 https://github.com/sevadata-service/sev_modele-equipe-bots.git "$T/kit" || { echo "ARRÊT : GitHub ne répond pas. Rien n'a été changé."; exit 1; }
-  grep -q '^Version 3.6 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 3.6 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
+  grep -q '^Version 3.8 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 3.8 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
   node "$T/kit/bots/mes-changements.mjs" maj "$D/methode" || exit 1
-  cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/
+  cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" "$D/methode/crash-test-menu.mjs" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/
   if head -1 README.md 2>/dev/null | grep -q 'Nom du projet'; then cp "$T/kit/README.md" README.md; fi
   rm -rf "$T"
   node .claude/hooks/garde-fous.mjs --essai
@@ -853,7 +857,7 @@ cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && mkdir -p docs/methode && 
 
 Elle te pose une question si un essai est en cours, ou si la nouvelle version change le même passage que toi.
 
-**Tu dois voir** `Version 3.6 en place : 17 fichiers`, puis 7 lignes sur les consignes, `Les 7 bots ont leur consigne.`, et à la fin `Les garde-fous marchent : 12 essais sur 12.`
+**Tu dois voir** `Version 3.8 en place : 17 fichiers`, puis 7 lignes sur les consignes, `Les 7 bots ont leur consigne.`, et à la fin `Les garde-fous marchent : 12 essais sur 12.`
 
 **Sinon :**
 
@@ -867,7 +871,7 @@ Elle te pose une question si un essai est en cours, ou si la nouvelle version ch
 cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
 git add -A
-git commit -m "Équipe de bots, version 3.6"
+git commit -m "Équipe de bots, version 3.8"
 git pull --no-rebase --no-edit -X ours origin main && git push origin main
 ```
 
@@ -934,7 +938,7 @@ Projet sev_mon-essai : sur une branche à part, compare .claude/settings.json, .
 
 **Fais :** relance la commande du contrôle de départ.
 
-**Tu dois voir**, à la fin : `Rien : tout est en version 3.6.`
+**Tu dois voir**, à la fin : `Rien : tout est en version 3.8.`
 
 **Sinon :** colle la ligne `KIT` sous le contrôle de départ : ce qui reste s'affiche. Une ligne `A VOIR` ou `ABSENT` ne bloque rien.
 
@@ -1197,7 +1201,7 @@ Prends docs/exemple-fournitures-a-commander.html comme exemple de présentation 
 
 # Après l'essai
 
-**Avant un vrai projet, passe le crash test** (onglet Crash test) : il montre quel modèle te suffit, et à partir de quelle taille l'usine vaut son coût.
+**Avant un vrai projet, passe le crash test** (dans l'assistant) : il montre quel modèle te suffit, et à partir de quelle taille l'usine vaut son coût.
 
 **Un vrai projet** : refais les étapes 13 à 15 avec un autre nom à la place de `sev_mon-essai` : garde le même début, puis des minuscules, sans espace ni accent. Choisis bien la classe :
 
@@ -1243,4 +1247,4 @@ Avant de coller, retire tout ce qui ressemble à un mot de passe ou à une clé.
 - Les 9 commandes : [claude-mastery](https://github.com/naiersaidane/claude-mastery), installées avec [skills](https://github.com/vercel-labs/skills)
 - [Homebrew](https://brew.sh)
 - Z Code : [offre](https://docs.z.ai/devpack/overview), [installation](https://zcode.z.ai/en/docs/install). Mistral : [Vibe](https://docs.mistral.ai/vibe/code/cli/install-setup), [offres](https://mistral.ai/pricing). Tavily : [MCP](https://docs.tavily.com/documentation/mcp), [crédits](https://docs.tavily.com/documentation/api-credits). Pages lues le 26/12/2026
-- Les 7 bots : `consigne-foreman-creation-bots-natifs-orca.md`, version 3.6
+- Les 7 bots : `consigne-foreman-creation-bots-natifs-orca.md`, version 3.8
