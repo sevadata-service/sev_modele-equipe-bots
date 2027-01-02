@@ -41,8 +41,8 @@ Pour voir ou changer les commandes toi-même, suis le mode manuel, juste dessous
 |---|---|
 | **Assistant d'installation** | Une commande, il fait tout le trajet avec toi |
 | **Contrôle de départ** | Pour commencer le mode manuel |
-| **Start** : rien n'est installé, ou pas tout | Étapes 1 à 16 |
-| **Mise à jour / Upgrade** : une installation existe déjà | Les MAJ que le contrôle cite, puis MAJ 5 et MAJ 7 |
+| **Première install** : rien n'est installé, ou pas tout | Étapes 1 à 16 |
+| **Mise à jour** : une installation existe déjà | Les MAJ que le contrôle cite, puis MAJ 5 et MAJ 7 |
 | **Les renforts, deux autres essais** | Bonus 1, bonus 2 et 3, facultatifs |
 
 Pour chaque nouveau projet : étapes 13 à 15.
