@@ -2,7 +2,7 @@
 
 **Une équipe de 7 bots pour passer d'une idée à un outil qui marche, sans savoir coder.** Tu décris ce que tu veux dans [Orca](https://orca.dev), les bots planifient, codent et vérifient avec Claude Code, et toi seul décides de ce qui est publié.
 
-Kit V4.0. Prévu pour un Mac.
+Kit V4.1. Prévu pour un Mac.
 
 ## Commencer
 
@@ -14,7 +14,7 @@ zsh -c "$(curl -fsSL https://raw.githubusercontent.com/sevadata-service/sev_mode
 
 Pour tout faire toi-même, bloc par bloc, et y mettre ta touche : suis [le guide](docs/methode/sev-kit2Survie-Orca-v2-pas-a-pas.md). La version à cocher, `docs/methode/sev-kit2Survie-Orca-v2-pas-a-pas.html`, arrive sur ton Mac avec le modèle.
 
-Dans les deux cas, tu obtiens ton propre dépôt modèle, en privé, sur ton compte GitHub.
+Dans les deux cas, tu obtiens ton propre dépôt, privé, sur ton compte GitHub, au nom de ton dossier de travail. Ce dépôt public sert seulement à télécharger.
 
 ## Ce que contient le dépôt
 
@@ -28,7 +28,7 @@ Dans les deux cas, tu obtiens ton propre dépôt modèle, en privé, sur ton com
 ## À savoir
 
 - Il faut un abonnement Claude payant. Commence petit : le mode Draft suffit pour voir une idée.
-- La version 4.0 a été testée sous Linux, pas encore en entier sur un Mac.
+- La version 4.1 a été testée sous Linux, pas encore en entier sur un Mac.
 - Les garde-fous limitent les erreurs, ce ne sont pas des verrous parfaits.
 - N'écris jamais de mot de passe, de clé ou de donnée client dans un projet.
 

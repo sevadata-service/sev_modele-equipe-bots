@@ -1,6 +1,6 @@
-# Kit de survie Orca V4.0 : le guide
+# Kit de survie Orca V4.1 : le guide
 
-Version 4.0 du 02/01/2027 pour un Mac. Aucune connaissance technique demandée.
+Version 4.1 du 02/01/2027 pour un Mac. Aucune connaissance technique demandée.
 
 Deux façons de faire, même résultat :
 
@@ -19,8 +19,8 @@ zsh -c "$(curl -fsSL https://raw.githubusercontent.com/sevadata-service/sev_mode
 
 **Tu dois voir** `assistant d'installation`, puis `Que voulez-vous faire ?`, avec des choix numérotés. Tape le chiffre, puis `Entrée`.
 
-- **Il demande avant chaque action**, et avant tout envoi sur ton GitHub.
-- **Il vérifie après.** Si ça rate, tu choisis : réessayer, passer ou quitter.
+- **Il demande avant chaque action**, et avant tout envoi sur ton GitHub. Il nomme le dépôt, dit s'il est public, et liste les fichiers.
+- **Il vérifie après.** Si ça rate, il affiche `ÉCHEC`, s'arrête et dit quoi essayer. Il peut aussi préparer une question à coller dans une IA.
 - **Il écrit aux bots à ta place**, dans Orca, et t'affiche leurs réponses. Tu réponds depuis le Terminal.
 - **Il lance le crash test** et ouvre la page avec tes résultats.
 - **Tu peux arrêter quand tu veux.** Il reprend où tu en étais.
@@ -56,10 +56,18 @@ Pour chaque nouveau projet : étapes 13 à 15.
 | Dossier, sur ton Mac | Ce qu'il contient |
 |---|---|
 | `Documents/sev_FactoryAI` | Tous tes projets, un dossier chacun |
-| `Documents/sev_FactoryAI/sev_modele-equipe-bots` | Le modèle, récupéré sur GitHub : les consignes des bots et les règles |
+| `Documents/sev_FactoryAI/sev_modele-equipe-bots` | Ton modèle : les consignes des bots, les règles et tes changements |
 | `Documents/sev_FactoryAI/Assistant Orca.command` | Le raccourci de l'assistant, à double-cliquer |
 | `Documents/sev_FactoryAI/anciennes-versions` | Tes anciens fichiers, mis de côté à chaque mise à jour |
 | `.orca/bots` (caché) | Les bots, tels qu'Orca les utilise |
+
+### Trois sortes de dépôts
+
+| Sur GitHub | Qui le voit | À quoi il sert |
+|---|---|---|
+| Le dépôt du kit | Tout le monde | Télécharger le kit et ses nouvelles versions. Tu n'y envoies rien |
+| `sev_FactoryAI`, sur ton compte | Toi seul | Ton modèle et tes changements. Il porte le nom de ton dossier de travail |
+| `sev_mon-projet`, un par projet | Toi seul | Le code de ce projet, et rien d'autre |
 
 ### Six mots à connaître
 
@@ -82,7 +90,7 @@ Pour chaque nouveau projet : étapes 13 à 15.
 
 ```bash
 (
-V=4.0
+V=4.1
 C=docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 T=$(mktemp -d); touch $T/i $T/m $T/d $T/p; W=$T/w; mkdir $W
 ok() { echo "OK       $1"; }
@@ -127,7 +135,9 @@ if [ ! -d $M ]; then manque "dépôt modèle" 7
 else
   ok "dépôt modèle"; cd $M
   if [ -n "$G" ] && [ -d .git ]; then
-    case "$(git remote get-url origin 2>/dev/null)" in */$N|*/$N.git) ;; *) ancien "adresse GitHub du modèle" M2 ;; esac
+    D=$(git config sev.depot); A=$(gh api user --jq .login 2>/dev/null)
+    if [ -z "$D" ] || [ "$(git config remote.origin.url)" != "$D" ]; then ancien "modèle pas encore relié à ton dépôt privé" M2
+    elif [ -n "$A" ] && ! echo "$D" | grep -qi "github.com/$A/"; then ancien "ton dépôt privé n'est pas sur le compte GitHub connecté, $A" M2; fi
   fi
   if [ ! -f $C ]; then
     if [ -n "$(find docs/methode bots -name '*.md' 2>/dev/null)" ]; then ancien "consigne d'avant la 2.5" M3; else ancien "modèle incomplet" M3; fi
@@ -253,7 +263,7 @@ cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && node bots/mes-changements
 **Seulement si tu veux garder ce changement**, lance plutôt ceci. Réponds `oui`, puis écris en une phrase ce que tu as changé :
 
 ```bash
-cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && node bots/mes-changements.mjs garder && git add -A && git commit -m "Mon changement dans l'équipe" && git push origin main
+cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && node bots/mes-changements.mjs garder && git add -A && git commit -m "Mon changement dans l'équipe"
 ```
 
 **Tu dois voir** `GARDÉ : la référence contient maintenant ton changement.` Une mise à jour ne l'effacera pas.
@@ -427,30 +437,75 @@ Dans Orca, `Cmd` + `,`, puis tape chaque mot de la colonne « Cherche » dans la
 
 ## Étape 7. Récupérer le modèle depuis GitHub
 
-**7.1. Récupérer.** Si ton dossier s'appelle encore `_Sev_FactoryAI`, `modele-equipe-bots` ou `_sev_modele-equipe-bots`, fais plutôt MAJ 2.
+**7.1. Télécharger.** Si ton dossier s'appelle encore `_Sev_FactoryAI`, `modele-equipe-bots` ou `_sev_modele-equipe-bots`, fais plutôt MAJ 2.
 
 ```bash
 mkdir -p ~/Documents/sev_FactoryAI && cd ~/Documents/sev_FactoryAI && (
   N=sev_modele-equipe-bots
+  D=sev_FactoryAI
   if [ -d $N ]; then echo "DEJA LA : $N est sur ton Mac"; exit 0; fi
-  gh repo clone $N 2>/dev/null && { echo "RECUPERE : ta copie sur GitHub"; exit 0; }
-  gh repo create $N --private --template sevadata-service/sev_modele-equipe-bots --clone && echo "CREE : ta copie privée, sur GitHub et sur ton Mac"
+  C=$(gh api user --jq .login) || { echo "ARRÊT : tu n'es pas connecté à GitHub."; exit 1; }
+  if gh api "repos/$C/$D/contents/bots/installer-bots.sh" >/dev/null 2>&1; then
+    gh repo clone "$C/$D" $N && echo "RECUPERE : ton modèle, depuis ton dépôt privé $C/$D"
+  else
+    git clone -q https://github.com/sevadata-service/sev_modele-equipe-bots.git $N && echo "TELECHARGE : le modèle public du kit"
+  fi
 )
 ```
 
-**Tu dois voir** `RECUPERE`, `CREE` ou `DEJA LA`.
+**Tu dois voir** `TELECHARGE`, `RECUPERE` ou `DEJA LA`.
 
-**Sinon :** `not logged` ou `authentication` : refais le 2.1, puis relance la commande.
+**Sinon :** `ARRÊT` ou `authentication` : refais le 2.1, puis relance la commande.
 
-**7.2. Vérifier la version :**
+**7.2. Relier ton dépôt privé.** La commande prend le compte GitHub connecté sur ton Mac, crée le dépôt s'il manque, et y envoie ton modèle. Elle s'arrête si ce dépôt est public ou s'il contient autre chose :
+
+```bash
+cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && (
+  D=sev_FactoryAI
+  C=$(gh api user --jq .login) || { echo "ARRÊT : tu n'es pas connecté à GitHub."; exit 1; }
+  A=https://github.com/$C/$D.git
+  echo "Ton compte GitHub : $C"
+  case "$(gh api "repos/$C/$D" --jq '"\(.full_name) \(.private)"' 2>/dev/null | tr A-Z a-z)" in
+    "$(echo "$C/$D" | tr A-Z a-z) true") echo "TROUVE : $C/$D, privé" ;;
+    "$(echo "$C/$D" | tr A-Z a-z) false") echo "ARRÊT : $C/$D est public. Rien n'a été envoyé."; exit 4 ;;
+    *) O=$(gh repo view --json nameWithOwner,isPrivate --jq 'select(.isPrivate).nameWithOwner' 2>/dev/null)
+       case "$O" in
+         "$C"/*) gh repo rename "$D" --yes || exit 1; echo "RENOMME : $O devient $C/$D" ;;
+         *) gh repo create "$C/$D" --private || exit 1; echo "CREE : $C/$D, privé" ;;
+       esac ;;
+  esac
+  H=$(git ls-remote --heads "$A") || { echo "ARRÊT : je ne peux pas lire $C/$D. Refais le 2.2."; exit 1; }
+  if [ -n "$H" ]; then
+    git fetch -q "$A" main || { echo "ARRÊT : $C/$D n'a pas de branche main. Rien n'a été envoyé."; exit 4; }
+    if git merge-base HEAD FETCH_HEAD >/dev/null; then
+      git merge -q --no-edit FETCH_HEAD || { git merge --abort; echo "ARRÊT : $C/$D et ton Mac ont changé les mêmes lignes. Rien n'a été envoyé."; exit 1; }
+    elif [ -n "$(git ls-tree -r --name-only FETCH_HEAD | grep -vxE 'README[.]md|LICENSE|[.]gitignore')" ]; then
+      echo "ARRÊT : $C/$D contient autre chose. Rien n'a été envoyé."; exit 4
+    else
+      git merge -q --no-edit --allow-unrelated-histories -X ours FETCH_HEAD || { git merge --abort; echo "ARRÊT : des fichiers ne sont pas enregistrés. Rien n'a été envoyé."; exit 1; }
+    fi
+  fi
+  git remote set-url origin "$A" && git push -q -u origin HEAD:main && git config sev.depot "$A" && gh repo edit "$C/$D" --template || exit 1
+  echo "RELIE : ton modèle est dans $C/$D"
+)
+```
+
+**Tu dois voir** ton nom de compte GitHub, puis `RELIE`.
+
+**Sinon :**
+
+- Ce n'est pas ton compte : lance `gh auth login`, connecte-toi avec le bon, puis relance la commande.
+- `ARRÊT`, dépôt public ou qui contient autre chose : choisis un autre nom. Mets-le après `D=`, puis aussi après `--template` quand tu crées un projet.
+
+**7.3. Vérifier la version :**
 
 ```bash
 grep -oE '^Version [0-9.]+' ~/Documents/sev_FactoryAI/sev_modele-equipe-bots/docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 ```
 
-**Tu dois voir** `Version 4.0`.
+**Tu dois voir** `Version 4.1`.
 
-**Sinon :** un numéro plus petit : fais MAJ 3. `No such file` : GitHub n'avait pas fini la copie. Attends un peu, lance `cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && git pull origin main`, puis recommence le 7.2.
+**Sinon :** un numéro plus petit : fais MAJ 3. `No such file` : GitHub n'avait pas fini la copie. Attends un peu, lance `cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && git pull origin main`, puis recommence le 7.3.
 
 - [ ] Étape 7 faite
 
@@ -475,7 +530,7 @@ o && !s { print > f }
 
 **Tu dois voir** 17 lignes, qui commencent par `existe deja` (ou `cree :` si un fichier manquait).
 
-**Sinon :** `can't open file` : le modèle n'est pas complet, refais le 7.2.
+**Sinon :** `can't open file` : le modèle n'est pas complet, refais le 7.3.
 
 **Essaie les garde-fous.** Ils refusent une action interdite avant qu'un bot la fasse :
 
@@ -496,7 +551,7 @@ cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
 git add -A
 git commit -m "Équipe de bots natifs Orca"
-git push origin main
+git pull --no-rebase --no-edit -X ours origin main && git push origin main
 gh repo edit --template
 ```
 
@@ -649,7 +704,7 @@ Commence par un projet sans importance.
 
 ```bash
 cd ~/Documents/sev_FactoryAI
-gh repo create sev_mon-essai --private --template sev_modele-equipe-bots --clone
+gh repo create sev_mon-essai --private --template sev_FactoryAI --clone
 ```
 
 **Tu dois voir** un nouveau dossier. Vérifie que les règles y sont :
@@ -750,7 +805,7 @@ Donne-moi les commandes pour ouvrir l'app sur mon Mac, une par une, avec ce que 
 
 **Fais :** relance la commande du contrôle de départ.
 
-**Tu dois voir**, à la fin : `Rien : tout est en version 4.0.`
+**Tu dois voir**, à la fin : `Rien : tout est en version 4.1.`
 
 **Sinon :** colle la ligne `KIT` sous le contrôle de départ : tes nouvelles actions s'affichent. Une ligne `A VOIR` ou `ABSENT` ne bloque rien.
 
@@ -786,15 +841,21 @@ brew upgrade git node gh
 claude update
 ```
 
+**Sinon :** `Failed to install update` ou `Multiple installations found` : Claude Code est installé avec npm. Garde seulement l'installation officielle ([source](https://code.claude.com/docs/en/troubleshoot-install)), puis rouvre le Terminal et Orca :
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash && npm uninstall -g @anthropic-ai/claude-code
+```
+
 Puis, dans Orca : menu **Orca** (ou **Help**) → **Check for Updates**.
 
 - [ ] MAJ 1 faite
 
-## MAJ 2. Corriger les anciens noms
+## MAJ 2. Ton dépôt privé et les anciens noms
 
-Seulement si ton dossier s'appelle encore `_Sev_FactoryAI`, ou ton dépôt `modele-equipe-bots` ou `_sev_modele-equipe-bots`.
+Les MAJ 2.1 et 2.2 servent seulement si ton dossier s'appelle encore `_Sev_FactoryAI`, ou ton dépôt `modele-equipe-bots` ou `_sev_modele-equipe-bots`.
 
-**MAJ 2.1. Renommer.** Le dossier parent, le modèle et le dépôt GitHub. Rien n'est supprimé :
+**MAJ 2.1. Renommer.** Le dossier parent et le modèle. Rien n'est supprimé :
 
 ```bash
 N=sev_modele-equipe-bots
@@ -806,16 +867,12 @@ cd ~/Documents/sev_FactoryAI
 for v in _sev_modele-equipe-bots modele-equipe-bots; do
   if [ -d $v ] && [ ! -e $N ]; then mv $v $N; fi
 done
-cd ~/Documents/sev_FactoryAI/$N && {
-  [ "$(gh repo view --json name --jq .name)" = "$N" ] || gh repo rename $N --yes
-  git remote set-url origin "$(gh repo view --json url --jq .url).git"
-  git remote -v
-}
+ls ~/Documents/sev_FactoryAI
 ```
 
-**Tu dois voir** deux lignes qui se terminent par `/sev_modele-equipe-bots.git (fetch)` et `(push)`.
+**Tu dois voir** `sev_modele-equipe-bots` dans la liste.
 
-**Sinon :** `no such file or directory` : le modèle n'est pas sur ton Mac. Fais l'étape 7.
+**Sinon :** le modèle n'est pas sur ton Mac. Fais l'étape 7.
 
 **MAJ 2.2. Mettre la liste d'Orca à jour.** Ouvre Orca, ferme les terminaux ouverts dans ces projets, puis lance :
 
@@ -837,6 +894,8 @@ echo "--- Projets dans Orca :"; orca repo list
 1. Dans la barre de gauche, ouvre le menu du projet, puis **Remove Project** / **Retirer le projet**. Orca précise qu'il reste sur ton disque.
 2. **Add project** / **Ajouter un projet** → **Browse folder…** / **Parcourir un dossier…** → ton projet, dans `~/Documents/sev_FactoryAI`.
 
+**MAJ 2.3. Relier ton dépôt privé.** Tes changements partent dans un dépôt privé, sur ton compte, qui porte le nom de ton dossier de travail. Fais le 7.2.
+
 - [ ] MAJ 2 faite
 
 ## MAJ 3. Remplacer les fichiers du modèle
@@ -847,9 +906,9 @@ echo "--- Projets dans Orca :"; orca repo list
 cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && mkdir -p docs/methode && (
   T=$(mktemp -d); D=$T/kit/docs
   git clone -q --depth 1 https://github.com/sevadata-service/sev_modele-equipe-bots.git "$T/kit" || { echo "ARRÊT : GitHub ne répond pas. Rien n'a été changé."; exit 1; }
-  grep -q '^Version 4.0 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 4.0 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
+  grep -q '^Version 4.1 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 4.1 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
   node "$T/kit/bots/mes-changements.mjs" maj "$D/methode" || exit 1
-  cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" "$D/methode/crash-test-menu.mjs" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/
+  cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" "$D/methode/crash-test-menu.mjs" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/ || { echo "RATÉ : la copie du guide n'a pas abouti."; exit 1; }
   if head -1 README.md 2>/dev/null | grep -q 'Nom du projet'; then cp "$T/kit/README.md" README.md; fi
   rm -rf "$T"
   node .claude/hooks/garde-fous.mjs --essai
@@ -858,7 +917,7 @@ cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && mkdir -p docs/methode && 
 
 Elle te pose une question si un essai est en cours, ou si la nouvelle version change le même passage que toi.
 
-**Tu dois voir** `Version 4.0 en place : 17 fichiers`, puis 7 lignes sur les consignes, `Les 7 bots ont leur consigne.`, et à la fin `Les garde-fous marchent : 12 essais sur 12.`
+**Tu dois voir** `Version 4.1 en place : 17 fichiers`, puis 7 lignes sur les consignes, `Les 7 bots ont leur consigne.`, et à la fin `Les garde-fous marchent : 12 essais sur 12.`
 
 **Sinon :**
 
@@ -872,7 +931,7 @@ Elle te pose une question si un essai est en cours, ou si la nouvelle version ch
 cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
 git add -A
-git commit -m "Équipe de bots, version 4.0"
+git commit -m "Équipe de bots, version 4.1"
 git pull --no-rebase --no-edit -X ours origin main && git push origin main
 ```
 
@@ -939,7 +998,7 @@ Projet sev_mon-essai : sur une branche à part, compare .claude/settings.json, .
 
 **Fais :** relance la commande du contrôle de départ.
 
-**Tu dois voir**, à la fin : `Rien : tout est en version 4.0.`
+**Tu dois voir**, à la fin : `Rien : tout est en version 4.1.`
 
 **Sinon :** colle la ligne `KIT` sous le contrôle de départ : ce qui reste s'affiche. Une ligne `A VOIR` ou `ABSENT` ne bloque rien.
 
@@ -1051,7 +1110,7 @@ Deux petites pages, avec **le résultat attendu écrit d'avance**.
 
 ```bash
 cd ~/Documents/sev_FactoryAI
-gh repo create sev_essai-grille --private --template sev_modele-equipe-bots --clone
+gh repo create sev_essai-grille --private --template sev_FactoryAI --clone
 ```
 
 **Bonus 2.2. Donner l'idée**, dans une nouvelle conversation avec `foreman` :
@@ -1112,7 +1171,7 @@ Fusionne la PR, puis refais les 7 lignes. **Tu dois voir** toutes les lignes bon
 
 ```bash
 cd ~/Documents/sev_FactoryAI
-gh repo create sev_essai-fournitures --private --template sev_modele-equipe-bots --clone
+gh repo create sev_essai-fournitures --private --template sev_FactoryAI --clone
 cd sev_essai-fournitures && git rm -q --ignore-unmatch docs/exemple-fournitures-a-commander.html && git commit -m "Sans l'exemple" && git push origin main
 ```
 
@@ -1248,4 +1307,4 @@ Avant de coller, retire tout ce qui ressemble à un mot de passe ou à une clé.
 - Les 9 commandes : [claude-mastery](https://github.com/naiersaidane/claude-mastery), installées avec [skills](https://github.com/vercel-labs/skills)
 - [Homebrew](https://brew.sh)
 - Z Code : [offre](https://docs.z.ai/devpack/overview), [installation](https://zcode.z.ai/en/docs/install). Mistral : [Vibe](https://docs.mistral.ai/vibe/code/cli/install-setup), [offres](https://mistral.ai/pricing). Tavily : [MCP](https://docs.tavily.com/documentation/mcp), [crédits](https://docs.tavily.com/documentation/api-credits). Pages lues le 26/12/2026
-- Les 7 bots : `consigne-foreman-creation-bots-natifs-orca.md`, version 4.0
+- Les 7 bots : `consigne-foreman-creation-bots-natifs-orca.md`, version 4.1

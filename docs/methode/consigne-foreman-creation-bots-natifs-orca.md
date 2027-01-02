@@ -1,12 +1,12 @@
-# Consigne : créer les bots natifs dans Orca, avec le Foreman en chef d'orchestre · Kit V4.0
+# Consigne : créer les bots natifs dans Orca, avec le Foreman en chef d'orchestre · Kit V4.1
 
-Version 4.0 du 02/01/2027 : même équipe que la 3.9, l'assistant demande d'abord ce que tu veux faire, puis vérifie. Depuis la 3.8 : le raccourci de l'assistant va dans le dossier de travail. Depuis la 3.7 : l'assistant écrit aux bots à ta place et lance le crash test. Depuis la 3.6 : le crash test gagne un menu et mesure le taux d'erreur ; le dossier de travail et le préfixe des noms se choisissent. Depuis la 3.5 : un assistant d'installation dans le Terminal, pour la première installation et la mise à jour. Depuis la 3.4 : le contrôle de départ du guide donne les actions à faire, avec leurs commandes. Depuis la 3.3 : le modèle vient de GitHub, les copies de sécurité vont dans `anciennes-versions`. Depuis la 3.2 : renvois au guide corrigés (bonus 1 à 3). Depuis la 3.1 : tes changements s'essaient, se gardent et survivent aux mises à jour. Depuis la 3.0 : garde-fous automatiques (hooks) dans chaque projet. Depuis la 2.9 : Z Code permis sur un projet confidentiel seulement avec anonymisation. Depuis la 2.8 : schéma de conception générale joint au plan, à partir de Léger. Depuis la 2.7 : le Foreman questionne d'abord, cinq modes d'effort (Draft par défaut), 3 à 5 propositions au plan à partir de Léger, Z Code, Mistral et Tavily, trois classes de confidentialité. **Mode Orca, sur le Mac, sans serveur ni Tailscale. Tu lances le Foreman ; après ton go sur le plan, il fait travailler les autres.**
+Version 4.1 du 02/01/2027 : même équipe que la 3.9. Le modèle va dans un dépôt privé, sur ton compte GitHub, au nom de ton dossier de travail ; le dépôt public sert seulement à télécharger. L'assistant montre ce qui part avant d'envoyer, vérifie ce qu'il faut aux bots avant d'y toucher, s'arrête sur ÉCHEC en disant quoi faire, et répare une installation de Claude Code faite avec npm. Depuis la 3.9 : il demande d'abord ce que tu veux faire, puis vérifie. Depuis la 3.8 : le raccourci de l'assistant va dans le dossier de travail. Depuis la 3.7 : l'assistant écrit aux bots à ta place et lance le crash test. Depuis la 3.6 : le crash test gagne un menu et mesure le taux d'erreur ; le dossier de travail et le préfixe des noms se choisissent. Depuis la 3.5 : un assistant d'installation dans le Terminal, pour la première installation et la mise à jour. Depuis la 3.4 : le contrôle de départ du guide donne les actions à faire, avec leurs commandes. Depuis la 3.3 : le modèle vient de GitHub, les copies de sécurité vont dans `anciennes-versions`. Depuis la 3.2 : renvois au guide corrigés (bonus 1 à 3). Depuis la 3.1 : tes changements s'essaient, se gardent et survivent aux mises à jour. Depuis la 3.0 : garde-fous automatiques (hooks) dans chaque projet. Depuis la 2.9 : Z Code permis sur un projet confidentiel seulement avec anonymisation. Depuis la 2.8 : schéma de conception générale joint au plan, à partir de Léger. Depuis la 2.7 : le Foreman questionne d'abord, cinq modes d'effort (Draft par défaut), 3 à 5 propositions au plan à partir de Léger, Z Code, Mistral et Tavily, trois classes de confidentialité. **Mode Orca, sur le Mac, sans serveur ni Tailscale. Tu lances le Foreman ; après ton go sur le plan, il fait travailler les autres.**
 
 **Le principe**, repris de l'installation d'[agentic-squad](https://github.com/yoanbernabeu/agentic-squad/blob/main/.claude/skills/install-squad/SKILL.md) (§7, licence MIT, lu au commit `eda38b9`) : tu crées un seul bot, le Foreman. Il te propose les autres sous forme de cartes, puis installe leur consigne, le fichier `SOUL.md`.
 
 **Règle de nom :** tout dépôt porte le même préfixe, `sev_` par défaut, par exemple `sev_mon-outil`. Le dossier de travail est `~/Documents/sev_FactoryAI` par défaut. L'assistant d'installation permet d'en choisir d'autres : `installer-bots.sh` met alors les vrais noms dans la consigne de chaque bot, d'après l'endroit où le modèle est rangé. Le dossier sur le Mac et le nom du projet dans Orca sont les mêmes.
 
-**Essayé une fois sur un Mac**, le 26/12/2026, avec la version 2.5 en parcours complet (`sev_mon-essai`). Les versions 2.6 à 4.0 n'y ont pas encore tourné : le §6 dit ce qui est testé, documenté ou déduit.
+**Essayé une fois sur un Mac**, le 26/12/2026, avec la version 2.5 en parcours complet (`sev_mon-essai`). Les versions 2.6 à 4.1 n'y ont pas encore tourné : le §6 dit ce qui est testé, documenté ou déduit.
 
 ## 1. Comment ça marche
 
@@ -16,7 +16,7 @@ Version 4.0 du 02/01/2027 : même équipe que la 3.9, l'assistant demande d'abor
 | **Sa consigne** | `SOUL.md` dans ce dossier | Qui il est, comment il travaille, ses interdits |
 | **La session de travail** (« worker ») | Le dossier du projet, ou le worktree de la phase | Lit et modifie le projet, avec les interdictions de ce projet |
 | **Les garde-fous** | `.claude/hooks/garde-fous.mjs`, dans chaque projet | Refusent une action interdite avant qu'elle se fasse (§4.10) |
-| **Le dépôt modèle** | `~/Documents/sev_FactoryAI/sev_modele-equipe-bots` | Garde les consignes sous Git et sert de base à chaque projet |
+| **Le dépôt modèle** | `~/Documents/sev_FactoryAI/sev_modele-equipe-bots` | Garde les consignes sous Git et sert de base à chaque projet. Sur GitHub : un dépôt privé au nom du dossier de travail |
 
 Un bot n'ouvre jamais lui-même les fichiers de code : il lance une session de travail dans le projet, puis rapporte le résultat. C'est la règle d'Orca, et c'est aussi ce qui fait appliquer les interdictions du projet.
 
@@ -43,13 +43,12 @@ Un bot n'ouvre jamais lui-même les fichiers de code : il lance une session de t
 
 ```bash
 cd ~/Documents/sev_FactoryAI
-gh repo create sev_modele-equipe-bots --private --add-readme --clone
-mkdir -p sev_modele-equipe-bots/docs/methode
+git clone https://github.com/sevadata-service/sev_modele-equipe-bots.git
 ```
 
-S'il existe déjà, passer cette commande : la suite n'écrase rien.
+S'il existe déjà, passer cette commande : la suite n'écrase rien. Ce dépôt public sert seulement à télécharger. Le 7.2 du guide relie ensuite le modèle à un dépôt privé, sur le compte GitHub de l'utilisateur, au nom de son dossier de travail (`sev_FactoryAI` par défaut).
 
-Copier dans `sev_modele-equipe-bots/docs/methode/`, sans les renommer :
+`sev_modele-equipe-bots/docs/methode/` contient :
 
 - `consigne-foreman-creation-bots-natifs-orca.md` (ce fichier)
 - `fiches-roles-equipe-bots-orca.md`
@@ -140,7 +139,7 @@ Demander à chaque bot : « Qui es-tu, et que ne fais-tu jamais ? » La réponse
 
 ```bash
 cd ~/Documents/sev_FactoryAI
-gh repo create sev_mon-outil --private --template sev_modele-equipe-bots --clone
+gh repo create sev_mon-outil --private --template sev_FactoryAI --clone
 ```
 
 ### D'abord, le Foreman te questionne
