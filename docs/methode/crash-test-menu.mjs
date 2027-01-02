@@ -1,5 +1,5 @@
 // Crash test, le menu : il te demande qui tester et quoi, lance, note, et ouvre la page avec tes résultats.
-// Kit V4.0. Usage : node crash-test-menu.mjs   (sans rien d'autre, il pose les questions)
+// Kit V4.1. Usage : node crash-test-menu.mjs   (sans rien d'autre, il pose les questions)
 // Mode direct : --qui claude|usine|local|api  --reglages AC  --tests QT12345  --passages 3  --projets outils|traite|deux  --nom qwen9b  --modele <id>  --adresse <url/v1>  --oui
 // node crash-test-menu.mjs --page : ouvre seulement la page avec tous tes résultats
 // Clé d'une API : demandée à l'écran sans être affichée, ou variable CLE_API. Jamais écrite dans un fichier.
@@ -299,12 +299,15 @@ async function bots(choix) {
   if (!existsSync(USINE)) arret("Dossier de travail introuvable : " + USINE + ". Installe d'abord le kit.");
   const neufs = L.filter((x) => !existsSync(x.d));
   if (neufs.length && !(await ouiNon("Je crée " + (neufs.length > 1 ? "ces projets privés" : "ce projet privé") + " sur ton GitHub et dans ton dossier de travail : " + neufs.map((x) => x.nom).join(", ") + " ?"))) return console.log("Rien n'a été créé.");
+  // les projets partent du dépôt privé relié au modèle
+  const DEPOT = String(git(join(USINE, PFX + "modele-equipe-bots"), "config", "sev.depot").stdout || "").trim().replace(/^.*github\.com\//, "").replace(/\.git$/, "");
+  if (neufs.length && !DEPOT) return console.log("Ton modèle n'a pas encore son dépôt privé : lance d'abord une mise à jour avec l'assistant.");
   orca("open");
   for (const x of L) {
     titre(x.titre + " : " + x.nom);
     if (!existsSync(x.d)) {
       delete envois[x.nom];
-      const r = await lance("gh", ["repo", "create", x.nom, "--private", "--template", PFX + "modele-equipe-bots", "--clone"], { cwd: USINE });
+      const r = await lance("gh", ["repo", "create", x.nom, "--private", "--template", DEPOT, "--clone"], { cwd: USINE });
       if (r.code || !existsSync(x.d)) { echec(x.titre, new Error("création refusée : " + (r.e || r.s).trim().slice(0, 200))); continue; }
       console.log("Projet créé.");
     }

@@ -1,21 +1,21 @@
 #!/bin/zsh
-# Kit V4.0. Assistant d'installation du kit Orca : première installation ou mise à jour, dans le Terminal.
+# Kit V4.1. Assistant d'installation du kit Orca : première installation ou mise à jour, dans le Terminal.
 # Il demande d'abord ce que tu veux faire. Ensuite seulement il regarde ton Mac, propose les actions utiles,
 # demande avant chacune, vérifie, et reprend où tu t'es arrêté.
 # Il écrit aux bots à ta place et lance le crash test : rien à copier ni à coller.
 # Fabriqué par outil-assistant-installation.py à partir du guide : les commandes sont les mêmes que dans le mode manuel.
-KITV=4.0
+KITV=4.1
 ICI=$HOME/.sev-kit-orca; mkdir -p "$ICI"; rm -f "$ICI/stop"
 RESTE="$ICI/reste-a-faire.txt"
 AVANT_PATH=$PATH
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 B=$HOME/.orca/bots
 NOMS="$ICI/dossier-et-prefixe.txt"   # le choix de la dernière fois : dossier de travail, puis préfixe
-if [ -t 1 ]; then G=$'\e[1m'; V=$'\e[32m'; J=$'\e[33m'; N=$'\e[0m'; else G=; V=; J=; N=; fi
+if [ -t 1 ]; then G=$'\e[1m'; V=$'\e[32m'; J=$'\e[33m'; RG=$'\e[1;31m'; N=$'\e[0m'; else G=; V=; J=; RG=; N=; fi
 
 titre() { echo; echo "${G}$1${N}"; }
 fait() { echo "${V}OK${N}  $1"; }
-souci() { echo "${J}ATTENTION${N}  $1"; }
+souci() { echo "${J}ATTENTION${N}  $1"; echo "$1" > "$ICI/dernier-souci.txt"; }
 quitte() { [ "$ZSH_SUBSHELL" -gt 0 ] && touch "$ICI/stop"; echo; echo "À bientôt. Relance la même commande : je reprendrai où tu en es."; exit 0; }
 lis() { REP=; read -r REP || quitte; }
 # choix "Question" "option 1" "option 2"… : la réponse est dans REP
@@ -30,7 +30,59 @@ choix() {
 }
 oui() { choix "$1" "Oui" "Non"; [ "$REP" = 1 ]; }
 # le dépôt public du kit : prévenir avant tout envoi
-avertit() { if modele_public $M; then souci "ce dépôt est public : tout le monde pourra lire ce que tu envoies."; fi; return 0; }
+avertit() { case "$(visible "$(depot)")" in public) souci "ce dépôt est public : tout le monde pourra lire ce que tu envoies." ;; esac; return 0; }
+# le dépôt GitHub relié au modèle, puis sa visibilité
+depot() { git -C $M config remote.origin.url 2>/dev/null | sed -E 's#^(https://|ssh://)?(git@)?##; s#^([^/:]+):#\1/#; s#\.git$##'; }
+visible() {
+  [ "$1" = "$KIT_PUBLIC" ] && { echo public; return; }
+  case "$(gh repo view "$1" --json visibility --jq .visibility 2>/dev/null </dev/null)" in PUBLIC) echo public ;; PRIVATE|INTERNAL) echo privé ;; *) echo "public ou privé : je n'ai pas pu vérifier" ;; esac
+}
+KIT_PUBLIC=github.com/sevadata-service/sev_modele-equipe-bots
+# le nom de ton dépôt privé : celui déjà relié, sinon le nom du dossier de travail
+mon_nom() { local u=$(git -C $M config sev.depot 2>/dev/null); u=${${u:t}%.git}; echo ${NOM:-${u:-${R:t}}}; }
+compte() { gh api user --jq .login 2>/dev/null </dev/null; }
+# le modèle est-il relié au dépôt privé du compte connecté ? Sinon, rien ne part
+chez_moi() {
+  local u=$(git -C $M config sev.depot 2>/dev/null) c=$(compte)
+  if [ -z "$u" ] || [ "$(git -C $M config remote.origin.url 2>/dev/null)" != "$u" ]; then souci "ton modèle n'est pas encore relié à ton dépôt privé : fais d'abord l'action « $T_M2 »."; return 1; fi
+  if [ -z "$c" ]; then souci "je ne peux pas lire ton compte GitHub : connexion internet, ou action « $T_2 »."; return 1; fi
+  case "${u:l}" in https://github.com/${c:l}/*) return 0 ;; esac
+  souci "le compte GitHub connecté est $c, mais ton modèle est relié à ${u#https://}. Rien n'est envoyé."; return 1
+}
+depots() {
+  local d=$(depot) c=$(compte)
+  echo; echo "${G}Ce que j'utilise${N}"
+  echo "  Dossier de travail    $(court $R), sur ton Mac"
+  echo "  Ton compte GitHub     ${c:-pas encore connecté}"
+  echo "  Je télécharge depuis  $KIT_PUBLIC (public, je n'y envoie rien)"
+  if [ -d $M ] && [ -n "$(git -C $M config sev.depot 2>/dev/null)" ]; then echo "  J'envoie vers         $d ($(visible "$d")), seulement avec ton accord"
+  else echo "  J'envoie vers         github.com/${c:-ton-compte}/$(mon_nom) (privé), à relier à l'action « $([ -d $M ] && echo $T_M2 || echo $T_7) »"; fi
+  echo "  Chacun de tes projets a son propre dépôt, privé."
+}
+# montre les fichiers qui partiraient sur GitHub. 1 : rien à envoyer, GitHub a déjà tout
+ce_qui_part() {
+  local i c a=; local -a l
+  cd $M || return 0
+  git fetch -q origin main 2>/dev/null || { souci "je n'arrive pas à comparer avec GitHub."; return 0; }
+  i=$(mktemp -d)   # un index à part : rien ne change dans le dossier
+  cp -p "$(git rev-parse --git-dir)/index" $i/x
+  c=$(export GIT_INDEX_FILE=$i/x; git rm -rq --cached --ignore-unmatch -- '*.DS_Store'; git add -A && git commit-tree $(git write-tree) -p HEAD -m essai); rm -rf $i
+  [ -n "$c" ] || return 0
+  a=$(git merge-tree --write-tree -X ours $c origin/main 2>/dev/null | head -1)   # ce que GitHub contiendrait après l'envoi
+  git cat-file -e "$a" 2>/dev/null || a=$c
+  l=("${(@f)$(git -c core.quotePath=false diff --no-renames --name-status origin/main $a)}"); l=(${l:#})
+  if [ ${#l} -eq 0 ]; then
+    if git merge-base --is-ancestor HEAD origin/main; then   # tout ce qui est ici est déjà dans GitHub : on s'aligne sur lui, sans rien perdre
+      git reset -q origin/main && git checkout -q -- .
+      fait "rien à envoyer : $(depot) a déjà exactement ces fichiers."; return 1
+    fi
+    echo; echo "Aucun fichier ne change sur GitHub, seul l'historique est complété."; return 0
+  fi
+  echo; echo "Ce qui part vers $(depot) ($(visible "$(depot)")) : ${#l} fichier(s)"
+  for c in ${l[1,30]}; do case $c in A*) a="nouveau  " ;; D*) a="supprimé " ;; *) a="modifié  " ;; esac; echo "  $a ${c#*$'\t'}"; done
+  [ ${#l} -gt 30 ] && echo "  … et $((${#l}-30)) autres"
+  return 0
+}
 attends() { printf "\n%s puis appuie sur Entrée. (q pour arrêter) " "${1:-Quand c'est fait,}"; lis; [ "$REP" = q ] && quitte; return 0; }
 # texte à coller ailleurs : affiché, et déjà copié si le Mac le permet
 message() {
@@ -148,7 +200,7 @@ ajoute() { grep -qF "$2" "$1" 2>/dev/null || { printf '\n%s\n' "$2" >> "$1"; ech
 
 controle() {
 (
-V=4.0
+V=4.1
 C=docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 T=$(mktemp -d); touch $T/i $T/m $T/d $T/p; W=$T/w; mkdir $W
 ok() { echo "OK       $1"; }
@@ -193,7 +245,9 @@ if [ ! -d $M ]; then manque "dépôt modèle" 7
 else
   ok "dépôt modèle"; cd $M
   if [ -n "$G" ] && [ -d .git ]; then
-    case "$(git remote get-url origin 2>/dev/null)" in */$N|*/$N.git) ;; *) ancien "adresse GitHub du modèle" M2 ;; esac
+    D=$(git config sev.depot); A=$(gh api user --jq .login 2>/dev/null)
+    if [ -z "$D" ] || [ "$(git config remote.origin.url)" != "$D" ]; then ancien "modèle pas encore relié à ton dépôt privé" M2
+    elif [ -n "$A" ] && ! echo "$D" | grep -qi "github.com/$A/"; then ancien "ton dépôt privé n'est pas sur le compte GitHub connecté, $A" M2; fi
   fi
   if [ ! -f $C ]; then
     if [ -n "$(find docs/methode bots -name '*.md' 2>/dev/null)" ]; then ancien "consigne d'avant la 2.5" M3; else ancien "modèle incomplet" M3; fi
@@ -302,7 +356,8 @@ f_E() {
   if [ "$REP" = 1 ]; then node bots/mes-changements.mjs annuler; else
     node bots/mes-changements.mjs garder || return 1
     git add -A && git commit -q -m "Mon changement dans l'équipe"
-    avertit; if oui "Envoyer ce changement sur ton GitHub ?"; then git push origin main; fi
+    chez_moi >/dev/null || { echo "Ton changement est gardé sur ton Mac. Je te proposerai l'envoi ensuite."; return 0; }
+    ce_qui_part; avertit; if oui "Envoyer ce changement vers $(depot) ?"; then git push origin main; fi
   fi
 }
 T_1="Installer Homebrew, Git, Node et GitHub CLI"
@@ -393,18 +448,24 @@ FIN
   attends
 }
 T_7="Récupérer le modèle depuis GitHub"
-D_7="Je copie le modèle dans ton dossier de travail. Si tu n'as pas encore ta copie sur GitHub, j'en crée une, privée."
+D_7="Je télécharge le modèle dans ton dossier de travail, puis je le relie à un dépôt privé, sur ton compte GitHub."
 f_7() {
   besoin gh "$T_1" || return 1
+  ton_compte || return 1
 mkdir -p $R && cd $R && (
   N=${PFX}modele-equipe-bots
+  D=$(mon_nom)
   if [ -d $N ]; then echo "DEJA LA : $N est sur ton Mac"; exit 0; fi
-  gh repo clone $N 2>/dev/null && { echo "RECUPERE : ta copie sur GitHub"; exit 0; }
-  gh repo create $N --private --template sevadata-service/sev_modele-equipe-bots --clone && echo "CREE : ta copie privée, sur GitHub et sur ton Mac"
+  C=$(gh api user --jq .login) || { echo "ARRÊT : tu n'es pas connecté à GitHub."; exit 1; }
+  if gh api "repos/$C/$D/contents/bots/installer-bots.sh" >/dev/null 2>&1; then
+    gh repo clone "$C/$D" $N && echo "RECUPERE : ton modèle, depuis ton dépôt privé $C/$D"
+  else
+    git clone -q https://github.com/sevadata-service/sev_modele-equipe-bots.git $N && echo "TELECHARGE : le modèle public du kit"
+  fi
 )
-  local i
-  for i in 1 2 3 4 5; do [ -f $CONSIGNE ] && break; [ -d $M/.git ] || return 1; sleep 3; git -C $M pull -q origin main; done
-  [ -f $CONSIGNE ] || { souci "GitHub n'a pas fini la copie. Attends une minute, puis réessaie."; return 1; }
+  [ -d $M/.git ] || { souci "le modèle n'a pas été téléchargé."; return 1; }
+  relie || return $?
+  [ -f $CONSIGNE ] || { souci "le modèle n'est pas complet."; return 1; }
   a_jour || { echo "Ta copie est plus ancienne : je la mets à jour."; f_M3; }
 }
 a_jour() { grep -q "^Version $KITV " $CONSIGNE; }
@@ -430,16 +491,20 @@ node $R/${PFX}modele-equipe-bots/.claude/hooks/garde-fous.mjs --essai
 T_9="Envoyer le modèle sur GitHub"
 D_9="J'enregistre le modèle et je l'envoie sur ton GitHub. Tes projets partiront de cette copie."
 f_9() {
-  avertit
+  chez_moi || return 1
+  ce_qui_part; avertit
+  if [ "$(visible "$(depot)")" != privé ]; then oui "Envoyer ces fichiers vers $(depot) ?" || { echo "Pas envoyé : tout reste sur ton Mac."; return 3; }; fi
   ( 
 cd $R/${PFX}modele-equipe-bots
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
 git add -A
 git commit -m "Équipe de bots natifs Orca"
-git push origin main
+git pull --no-rebase --no-edit -X ours origin main && git push origin main
 gh repo edit --template
   )
-  git -C $M fetch -q origin; [ "$(git -C $M rev-list --count '@{u}..HEAD')" = 0 ]
+  git -C $M fetch -q origin || return 1
+  [ -z "$(git -C $M status --porcelain)" ] || { souci "des fichiers ne sont pas enregistrés : l'envoi n'est pas complet."; return 1; }
+  [ "$(git -C $M rev-list --count '@{u}..HEAD')" = 0 ] || { souci "$(depot) n'a pas reçu l'envoi."; return 1; }
 }
 T_10="Créer le bot Foreman"
 D_10="À faire dans Orca : seul le propriétaire peut y créer un bot. Je vérifie ensuite."
@@ -514,10 +579,11 @@ T_13="Créer un projet d'essai"
 D_13="Je crée un petit dépôt privé, mon-essai, sur ton GitHub, je le copie sur ton Mac et je l'ajoute dans Orca."
 f_13() {
   local P=$R/${PFX}mon-essai i
+  [ -d $P ] || chez_moi || return 1
   if [ -d $P ]; then echo "Il est déjà sur ton Mac."; else
     ( 
 cd $R
-gh repo create ${PFX}mon-essai --private --template ${PFX}modele-equipe-bots --clone
+gh repo create ${PFX}mon-essai --private --template $(mon_nom) --clone
     ) || return 1
   fi
   for i in 1 2 3 4 5; do [ -f $P/CLAUDE.md ] && break; sleep 3; git -C $P pull -q origin main; done
@@ -603,18 +669,109 @@ f_M1() {
   local c
   if command -v brew >/dev/null; then
     for c in git node gh; do if brew list --formula $c >/dev/null 2>&1; then brew upgrade $c || return 1; else brew install $c || return 1; fi; done
-    if brew list --cask orca >/dev/null 2>&1; then brew upgrade --cask stablyai/orca/orca; else echo "Pour Orca : menu Orca → Check for Updates."; fi
+    if brew list --cask orca >/dev/null 2>&1; then brew upgrade --cask stablyai/orca/orca || { souci "Orca n'a pas été mis à jour."; return 1; }; else echo "Pour Orca : menu Orca → Check for Updates."; fi
   fi
-  command -v claude >/dev/null && claude update
-  node_ok
+  if command -v claude >/dev/null; then claude_a_jour || return 1; fi
+  node_ok || { souci "Node doit être en v22.20 ou plus."; return 1; }
 }
-T_M2="Mettre le dépôt GitHub au même nom"
-D_M2="Le dépôt du modèle ne porte pas le même nom sur GitHub que sur ton Mac. Je le renomme sur GitHub. Rien n'est supprimé."
+version_claude() { "${1:-claude}" --version 2>/dev/null </dev/null | grep -oE '[0-9]+[.][0-9]+[.][0-9]+' | head -1; }
+claude_ok() { version_claude "$1" | awk -F. '{ n=1; exit !($1 > 2 || ($1 == 2 && ($2 > 1 || ($2 == 1 && $3 >= 295)))) } END { if (!n) exit 1 }'; }
+# met Claude Code à jour et vérifie. Installé avec npm, il ne sait pas toujours se mettre à jour : on propose l'installation officielle
+claude_a_jour() {
+  local nat=$HOME/.local/bin/claude s="$ICI/claude-update.txt" c
+  if command -v npm >/dev/null && npm ls -g @anthropic-ai/claude-code >/dev/null 2>&1 </dev/null; then
+    echo
+    if [ -x $nat ]; then echo "Claude Code est installé deux fois : avec npm ($(version_claude)) et avec l'installation officielle ($(version_claude $nat))."
+    else echo "Claude Code est installé avec npm ($(version_claude))."; fi
+    echo "Anthropic conseille de garder seulement l'officielle : elle se met à jour toute seule."
+    if oui "Je garde l'officielle et je désinstalle celle de npm ? Tes réglages restent."; then
+      if [ -x $nat ]; then $nat update </dev/null; fi
+      if [ ! -x $nat ] || ! claude_ok $nat; then
+curl -fsSL https://claude.ai/install.sh | bash
+      fi
+      if ! claude_ok $nat; then souci "l'installation officielle n'a pas marché : je n'ai rien désinstallé."; return 1; fi
+      npm uninstall -g @anthropic-ai/claude-code </dev/null || { souci "npm n'a pas pu désinstaller l'ancienne version."; return 1; }
+      rehash
+      PATH=$AVANT_PATH command -v claude >/dev/null || ajoute ~/.zshrc 'export PATH="$HOME/.local/bin:$PATH"'
+      if ! claude_ok; then souci "la commande claude lance encore une ancienne version : $(command -v claude)"; return 1; fi
+      fait "Claude Code $(version_claude). Ferme puis rouvre tes terminaux et Orca pour qu'ils le prennent."; return 0
+    fi
+  fi
+  for c in claude-code claude-code@latest; do if command -v brew >/dev/null && brew list --cask $c >/dev/null 2>&1; then brew upgrade --cask $c || return 1; fi; done
+  claude update 2>&1 </dev/null | tee "$s"; c=${pipestatus[1]}
+  if [ $c -ne 0 ] || grep -q 'Failed to install' "$s"; then souci "Claude Code n'a pas été mis à jour : il reste en $(version_claude)."; return 1; fi
+  claude_ok || { souci "Claude Code est en $(version_claude), il faut 2.1.295 ou plus."; return 1; }
+}
+T_M2="Relier ton modèle à ton dépôt privé"
+D_M2="Ton modèle et tes changements iront dans un dépôt privé, sur ton compte GitHub, qui porte le nom de ton dossier de travail."
 f_M2() {
   besoin gh "$T_1" || return 1
-  cd $M || return 1
-  [ "$(gh repo view --json name --jq .name)" = ${M:t} ] || gh repo rename ${M:t} --yes || return 1
-  git remote set-url origin "$(gh repo view --json url --jq .url).git" && git remote -v
+  [ -d $M/.git ] || { souci "le modèle n'est pas suivi par Git : $(court $M)"; return 1; }
+  ton_compte && relie
+}
+# le compte GitHub connecté est-il bien celui de la personne devant l'écran ?
+ton_compte() {
+  local c
+  while true; do
+    c=$(compte); [ -n "$c" ] || { souci "je ne peux pas lire ton compte GitHub : connexion internet, ou action « $T_2 »."; return 1; }
+    choix "Le compte GitHub connecté sur ce Mac est « $c ». C'est bien le tien ?" "Oui" "Non, me connecter avec un autre compte" "J'arrête là, rien n'est envoyé"
+    case $REP in
+      1) return 0 ;;
+      2) gh auth login --hostname github.com --git-protocol https --web && gh auth setup-git || { souci "la connexion n'a pas abouti."; return 1; } ;;
+      3) return 3 ;;
+    esac
+  done
+}
+# relie le modèle au dépôt privé, en le créant s'il manque. Nom déjà pris par autre chose : un autre nom, rien n'est écrasé
+relie() {
+  local c=$(compte) NOM= u f r
+  u=$(git -C $M config sev.depot)
+  case "${u:l}" in https://github.com/${c:l}/*) NOM=${${u:t}%.git} ;; *) NOM=${R:t} ;; esac
+  while true; do
+    f="$(gh api "repos/$c/$NOM/contents" --jq '[.[].name]|join(", ")' 2>/dev/null </dev/null)" && [ -n "$f" ] || f=
+    echo; echo "Ton modèle ira dans github.com/$c/$NOM, privé. S'il n'existe pas, je le crée."
+    if [ "$f" = README.md ]; then echo "Ce dépôt existe et contient un README.md. Celui du kit prendra sa place, l'ancien reste dans l'historique."; fi
+    choix "J'envoie ton modèle dans ce dépôt privé ?" "Oui" "Non, rien ne part"
+    [ "$REP" = 1 ] || { echo "Pas envoyé : tout reste sur ton Mac."; return 3; }
+    ( 
+cd $R/${PFX}modele-equipe-bots && (
+  D=$(mon_nom)
+  C=$(gh api user --jq .login) || { echo "ARRÊT : tu n'es pas connecté à GitHub."; exit 1; }
+  A=https://github.com/$C/$D.git
+  echo "Ton compte GitHub : $C"
+  case "$(gh api "repos/$C/$D" --jq '"\(.full_name) \(.private)"' 2>/dev/null | tr A-Z a-z)" in
+    "$(echo "$C/$D" | tr A-Z a-z) true") echo "TROUVE : $C/$D, privé" ;;
+    "$(echo "$C/$D" | tr A-Z a-z) false") echo "ARRÊT : $C/$D est public. Rien n'a été envoyé."; exit 4 ;;
+    *) O=$(gh repo view --json nameWithOwner,isPrivate --jq 'select(.isPrivate).nameWithOwner' 2>/dev/null)
+       case "$O" in
+         "$C"/*) gh repo rename "$D" --yes || exit 1; echo "RENOMME : $O devient $C/$D" ;;
+         *) gh repo create "$C/$D" --private || exit 1; echo "CREE : $C/$D, privé" ;;
+       esac ;;
+  esac
+  H=$(git ls-remote --heads "$A") || { echo "ARRÊT : je ne peux pas lire $C/$D. Refais le 2.2."; exit 1; }
+  if [ -n "$H" ]; then
+    git fetch -q "$A" main || { echo "ARRÊT : $C/$D n'a pas de branche main. Rien n'a été envoyé."; exit 4; }
+    if git merge-base HEAD FETCH_HEAD >/dev/null; then
+      git merge -q --no-edit FETCH_HEAD || { git merge --abort; echo "ARRÊT : $C/$D et ton Mac ont changé les mêmes lignes. Rien n'a été envoyé."; exit 1; }
+    elif [ -n "$(git ls-tree -r --name-only FETCH_HEAD | grep -vxE 'README[.]md|LICENSE|[.]gitignore')" ]; then
+      echo "ARRÊT : $C/$D contient autre chose. Rien n'a été envoyé."; exit 4
+    else
+      git merge -q --no-edit --allow-unrelated-histories -X ours FETCH_HEAD || { git merge --abort; echo "ARRÊT : des fichiers ne sont pas enregistrés. Rien n'a été envoyé."; exit 1; }
+    fi
+  fi
+  git remote set-url origin "$A" && git push -q -u origin HEAD:main && git config sev.depot "$A" && gh repo edit "$C/$D" --template || exit 1
+  echo "RELIE : ton modèle est dans $C/$D"
+)
+    ); r=$?
+    [ $r -eq 0 ] && return 0
+    [ $r -eq 4 ] || { souci "ton modèle n'est pas relié à github.com/$c/$NOM. Il reste sur ton Mac."; return 1; }
+    choix "github.com/$c/$NOM ne convient pas, et je n'y touche pas. Que fait-on ?" "Utiliser un autre nom : ${R:t}-modele" "J'écris un autre nom" "J'arrête là, rien n'est envoyé"
+    case $REP in
+      1) NOM=${R:t}-modele ;;
+      2) while true; do printf "Nom du dépôt : "; lis; [[ $REP =~ '^[A-Za-z0-9][A-Za-z0-9._-]*$' ]] && break; echo "Lettres sans accent, chiffres, tiret, point ou _."; done; NOM=$REP ;;
+      3) return 3 ;;
+    esac
+  done
 }
 T_M3="Remplacer les fichiers du modèle"
 D_M3="Je prends la dernière version sur GitHub. Ton ancienne version est d'abord copiée dans anciennes-versions, et tes changements gardés sont remis."
@@ -623,24 +780,27 @@ f_M3() {
 cd $R/${PFX}modele-equipe-bots && mkdir -p docs/methode && (
   T=$(mktemp -d); D=$T/kit/docs
   git clone -q --depth 1 https://github.com/sevadata-service/sev_modele-equipe-bots.git "$T/kit" || { echo "ARRÊT : GitHub ne répond pas. Rien n'a été changé."; exit 1; }
-  grep -q '^Version 4.0 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 4.0 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
+  grep -q '^Version 4.1 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 4.1 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
   node "$T/kit/bots/mes-changements.mjs" maj "$D/methode" || exit 1
-  cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" "$D/methode/crash-test-menu.mjs" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/
+  cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" "$D/methode/crash-test-menu.mjs" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/ || { echo "RATÉ : la copie du guide n'a pas abouti."; exit 1; }
   if head -1 README.md 2>/dev/null | grep -q 'Nom du projet'; then cp "$T/kit/README.md" README.md; fi
   rm -rf "$T"
   node .claude/hooks/garde-fous.mjs --essai
 )
   ) || return 1
   a_jour || return 1
-  avertit; if oui "Envoyer cette version sur ton GitHub ? Tes prochains projets en partiront."; then
+  chez_moi || { echo "Le modèle est à jour sur ton Mac. L'envoi attend que ton dépôt privé soit relié."; return 0; }
+  ce_qui_part || return 0
+  avertit; choix "Envoyer ces fichiers vers $(depot) ?" "Oui : tes prochains projets partiront de ces fichiers" "Non : rien ne part, ce dépôt garde ses fichiers actuels"
+  if [ "$REP" = 1 ]; then
     ( 
 cd $R/${PFX}modele-equipe-bots
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
 git add -A
-git commit -m "Équipe de bots, version 4.0"
+git commit -m "Équipe de bots, version 4.1"
 git pull --no-rebase --no-edit -X ours origin main && git push origin main
     ) || { souci "l'envoi n'a pas marché. Le modèle est à jour sur ton Mac, mais pas encore sur GitHub."; return 1; }
-  else echo "Pas envoyé : tes nouveaux projets partiront encore de l'ancienne version. Pour l'envoyer plus tard, relance-moi, je te le reproposerai."; fi
+  else echo "Pas envoyé. Le modèle est à jour sur ton Mac. Pour l'envoyer plus tard, relance-moi, je te le reproposerai."; fi
   return 0
 }
 T_M4="Mettre les bots à jour"
@@ -653,9 +813,11 @@ f_M4() {
   bash $M/bots/installer-bots.sh
   case $? in 1) return 1 ;; 2) echo "Les bots qui manquent sont à créer dans Orca."; f_11 || return 1 ;; esac
   orca open >/dev/null 2>&1
+  ( set -e
 orca bot set --bot sponsor --model sonnet
 orca bot set --bot verificateur --model sonnet
-  return 0
+  )
+  [ $? -eq 0 ] || { souci "Orca n'a pas changé le modèle de Sponsor ou de Vérificateur. Orca doit être ouvert et à jour."; return 1; }
 }
 T_M5="Repartir de conversations neuves"
 D_M5="Une conversation déjà ouverte garde l'ancienne consigne en tête. J'en ouvre une neuve avec le Foreman, et je vérifie qu'il a compris."
@@ -697,16 +859,73 @@ plan() {
   done
   LISTE=${LISTE# }
 }
+# après un échec : ce que ça empêche, quoi essayer, où lire
+aide() {
+  local q= e= d=
+  case $1 in
+    E) q="les bots suivent encore ton essai."; e="relance l'action et choisis « Les annuler »." ;;
+    1) q="rien ne peut s'installer sans ces outils."; e="lance « brew update », puis « brew doctor », et lis ce qu'il conseille."; d=https://docs.brew.sh/Troubleshooting ;;
+    M1) q="tu peux continuer la mise à jour, mais pas lancer les bots tant que Claude Code est avant la 2.1.295 : leurs protections en dépendent."
+        e="réessaie, et réponds Oui si je propose de ne garder que l'installation officielle de Claude Code."; d=https://code.claude.com/docs/en/troubleshoot-install ;;
+    3) q="les bots ne peuvent pas travailler sans Claude Code."; e="ferme le Terminal, rouvre-le, puis relance-moi."; d=https://code.claude.com/docs/en/troubleshoot-install ;;
+    2|M2|7|9|13) q="je ne peux ni récupérer ni envoyer tes fichiers."; e="vérifie ta connexion internet. Puis, dans un autre Terminal : gh auth status"; d=https://docs.github.com/en/get-started/git-basics/set-up-git ;;
+    M3|8) q="le modèle n'est pas à jour. Ton ancienne version est gardée."; e="lis la ligne qui commence par ARRÊT ou RATÉ, puis réessaie." ;;
+    4) q="les bots n'ont pas toutes leurs commandes."; e="vérifie ta connexion internet, puis réessaie." ;;
+    5|10|11|12|M4) q="les bots ne sont pas prêts."; e="ouvre Orca et mets-le à jour : menu Orca → Check for Updates."; d=https://orca.dev/docs/troubleshooting ;;
+    *) q="rien d'autre : tu peux reprendre cette action plus tard."; e="vérifie qu'Orca est ouvert, puis réessaie."; d=https://orca.dev/docs/troubleshooting ;;
+  esac
+  echo; echo "  Tant que ce n'est pas réglé : $q"; echo "  À essayer : $e"; [ -n "$d" ] && echo "  La doc : $d"
+  return 0
+}
+# une question toute prête pour une IA, sans ton nom de compte
+question_ia() {
+  local s="$(cat "$ICI/dernier-souci.txt" 2>/dev/null)"
+  message "$(echo "J'utilise un assistant d'installation pour Orca et Claude Code sur mon Mac, version $KITV. Je débute.
+L'action « ${(P)$(echo T_$1)} » a échoué.
+${s:+Il dit : $s
+}Mac : macOS $(sw_vers -productVersion 2>/dev/null), Claude Code $(version_claude), Node $(node --version 2>/dev/null)
+Explique-moi simplement le problème, puis donne-moi une commande à la fois. Ne me fais rien supprimer sans me prévenir.
+
+Le message affiché dans le Terminal :" | sed "s#$HOME#~#g")"
+  echo "Colle-la dans Claude. Ajoute à la fin le message d'erreur affiché plus haut, sans mot de passe ni clé."
+}
+# ce qu'il faut avant de toucher aux bots. Sinon : arrêt, puis réparation
+prets_bots() {
+  local l k x
+  while true; do
+    l=(); k=()
+    command -v node >/dev/null && node_ok || { l+=("Node v22.20 ou plus (ici : $(node --version 2>/dev/null || echo absent))"); command -v node >/dev/null && k+=(M1) || k+=(1); }
+    if ! command -v claude >/dev/null; then l+=("Claude Code (absent)"); k+=(3)
+    elif ! claude_ok; then l+=("Claude Code 2.1.295 ou plus (ici : $(version_claude))"); k+=(M1)
+    elif ! claude auth status >/dev/null 2>&1 </dev/null; then l+=("la connexion à Claude"); k+=(3); fi
+    gh auth status -h github.com >/dev/null 2>&1 </dev/null || { l+=("la connexion à GitHub"); k+=(2); }
+    command -v orca >/dev/null || { l+=("Orca et sa commande"); k+=(5); }
+    [ ${#l} -eq 0 ] && return 0
+    echo; echo "${RG}ÉCHEC  Il manque de quoi faire marcher les bots :${N}"; for x in $l; do echo "  - $x"; done
+    choix "Je me suis arrêté. Que fait-on ?" "Réparer maintenant" "Passer à la suite, je te la reproposerai" "Quitter"
+    case $REP in 2) return 1 ;; 3) quitte ;; esac
+    for x in ${(u)k}; do titre "Réparation : ${(P)$(echo T_$x)}"; echo "${(P)$(echo D_$x)}"; agit $x; done
+  done
+}
+ECHECS=
 agit() {
   local c=$1
+  case $c in 10|11|12|14|15|M4|M5|M6) prets_bots || { [[ " $ECHECS " == *" $c "* ]] || ECHECS="$ECHECS $c"; return 1; } ;; esac
   while true; do
+    rm -f "$ICI/dernier-souci.txt"
     ( eval "f_$c" ); local r=$?
     if [ -f "$ICI/stop" ]; then rm -f "$ICI/stop"; exit 0; fi
     rehash
-    if [ $r -eq 0 ]; then echo; fait "${(P)$(echo T_$c)}"; return 0; fi
-    echo; souci "cette action n'a pas abouti. Le message est juste au-dessus."
-    choix "Que fait-on ?" "Réessayer" "Passer à la suite, je te la reproposerai" "Quitter"
-    case $REP in 2) return 1 ;; 3) quitte ;; esac
+    if [ $r -eq 0 ]; then echo; fait "${(P)$(echo T_$c)}"; ECHECS=$(sans "$ECHECS" $c); return 0; fi
+    [ $r -eq 3 ] && return 1   # refusée en cours de route : reproposée la prochaine fois
+    [[ " $ECHECS " == *" $c "* ]] || ECHECS="$ECHECS $c"
+    echo; echo "${RG}ÉCHEC  ${(P)$(echo T_$c)}${N}"
+    [ -s "$ICI/dernier-souci.txt" ] && echo "  Pourquoi : $(cat "$ICI/dernier-souci.txt")" || echo "  Pourquoi : le message d'erreur est juste au-dessus."
+    aide $c
+    while true; do
+      choix "Je me suis arrêté. Que fait-on ?" "Réessayer" "Préparer une question à coller dans une IA" "Passer à la suite, je te la reproposerai" "Quitter"
+      case $REP in 1) break ;; 2) question_ia $c ;; 3) return 1 ;; 4) quitte ;; esac
+    done
   done
 }
 
@@ -757,7 +976,6 @@ demande_prefixe() {   # $1 : proposé en premier
     echo "Lettres sans accent, chiffres, tiret ou _."
   done
 }
-modele_public() { case "$(git -C $1 remote get-url origin 2>/dev/null)" in *sevadata-service/sev_modele-equipe-bots|*sevadata-service/sev_modele-equipe-bots.git) return 0 ;; esac; return 1; }
 nouveau() {
   while true; do
     demande_dossier "$1"; local x; x=($DOS/*modele-equipe-bots(N/))
@@ -771,7 +989,7 @@ nouveau() {
 change() {
   local r0=$R p0=$PFX m0=$M d
   demande_dossier $R
-  if modele_public $M; then PRE=$PFX; echo "Ton modèle est aussi le dépôt public du kit : son nom ne change pas."; else demande_prefixe "$PFX"; fi
+  demande_prefixe "$PFX"
   local r1=$DOS m1=$DOS/${PRE}modele-equipe-bots
   if [ $r1 = $r0 ] && [ "$PRE" = "$p0" ]; then echo "Rien à changer."; return 0; fi
   case $r1/ in $r0/?*) souci "ce dossier est à l'intérieur de l'actuel : choisis-en un autre."; return 1 ;; esac
@@ -784,6 +1002,7 @@ change() {
   if [ $r1 != $r0 ]; then mkdir -p ${r1:h} && mv $r0 $r1 || return 1; fi
   if [ $r1/${m0:t} != $m1 ]; then mv $r1/${m0:t} $m1 || { utilise $r1 "$p0"; return 1; }; fi
   utilise $r1 "$PRE"; retiens
+  [ ${r0:t} = ${r1:t} ] || git -C $M config --unset sev.depot   # ton dépôt privé suivra le nom du dossier, à l'action M2
   for d in $r1/*(N/); do [ -d $d/.git ] && git -C $d worktree repair >/dev/null 2>&1; done   # les copies de travail des bots suivent
   if command -v orca >/dev/null; then
     orca open >/dev/null 2>&1
@@ -852,20 +1071,21 @@ absente() {
 echo "${G}Kit de survie Orca, version $KITV : assistant d'installation${N}"
 DIT=
 while true; do
-  choix "Que voulez-vous faire ?" "Mise à jour" "Première installation : tout installer, ou terminer ce qui manque, avec un projet d'essai" "Crash test : taux d'erreur, modèles, usine" "Voir seulement l'état" "Quitter"
+  choix "Que voulez-vous faire ?" "Mise à jour" "Première installation : tout installer, ou terminer ce qui manque" "Crash test : taux d'erreur, modèles, usine" "Voir seulement l'état" "Quitter"
   case $REP in
     1) MODE=maj; cherche
        if [ ${#TROUVES} -eq 0 ] && [ ! -d $B/foreman ] && [ ! -d $B/avatar ]; then absente || continue; fi ;;
     2) MODE=neuf ;;
     3) repere; crash; quitte ;;
-    4) MODE=voir ;;
+    4) repere; regarde; depots; echo; grep -v '^KIT\|^=== QUOI\|action(s) à faire' "$ICI/controle.txt"; continue ;;
     5) quitte ;;
   esac
   break
 done
-if [ $MODE = voir ]; then repere; else dossier; raccourci; fi
+dossier
+raccourci
 regarde
-if [ $MODE = voir ]; then echo; grep -v '^KIT\|^=== QUOI\|action(s) à faire' "$ICI/controle.txt"; exit 0; fi
+depots
 if [ $MODE = neuf ] && [ ! -d $R/${PFX}mon-essai ]; then echo "$(cat "$RESTE" 2>/dev/null) 6 12 13 14 15" > "$RESTE"; fi
 plan
 propose_crash() { if oui "Avant un vrai projet, je lance le crash test ? Il mesure le taux d'erreur de Claude, puis de tes bots."; then crash; fi; }
@@ -881,6 +1101,7 @@ for c in ${=LISTE}; do
 done
 titre "Dernier contrôle"
 regarde; plan
+if [ -n "${ECHECS// }" ]; then echo; echo "${RG}En échec :${N}"; for c in ${=ECHECS}; do echo "  - ${(P)$(echo T_$c)}"; done; fi
 if [ -z "$LISTE" ]; then garde ""; fait "Tout est en version $KITV."
   propose_crash
 else

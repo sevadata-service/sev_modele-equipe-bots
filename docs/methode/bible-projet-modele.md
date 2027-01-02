@@ -1,4 +1,4 @@
-# Bible du projet : <NOM DU PROJET> · Kit V4.0
+# Bible du projet : <NOM DU PROJET> · Kit V4.1
 
 > **Une méthode, deux modes.** Le cycle est le même : cadrer, planifier, exécuter, vérifier, livrer. Le [tronc commun](#tronc-commun--règles-des-deux-modes) vaut partout, seul l'outillage change.
 >
@@ -7,7 +7,7 @@
 >
 > Chaque section indique sa **porte de sortie** : tant qu'elle n'est pas remplie, on ne passe pas à la phase suivante.
 >
-> Équipe de bots Orca : Version 4.0 du 02/01/2027.
+> Équipe de bots Orca : Version 4.1 du 02/01/2027.
 >
 > Statut : `Phase en cours : 0-Setup` · Dernière revue : AAAA-MM-JJ · Porteur : …
 
