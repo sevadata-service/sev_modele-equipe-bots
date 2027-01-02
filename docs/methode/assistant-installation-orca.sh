@@ -1,9 +1,10 @@
 #!/bin/zsh
-# Kit V3.9. Assistant d'installation du kit Orca : première installation ou mise à jour, dans le Terminal.
-# Il regarde ton Mac, propose les actions utiles, demande avant chacune, vérifie, et reprend où tu t'es arrêté.
+# Kit V4.0. Assistant d'installation du kit Orca : première installation ou mise à jour, dans le Terminal.
+# Il demande d'abord ce que tu veux faire. Ensuite seulement il regarde ton Mac, propose les actions utiles,
+# demande avant chacune, vérifie, et reprend où tu t'es arrêté.
 # Il écrit aux bots à ta place et lance le crash test : rien à copier ni à coller.
 # Fabriqué par outil-assistant-installation.py à partir du guide : les commandes sont les mêmes que dans le mode manuel.
-KITV=3.9
+KITV=4.0
 ICI=$HOME/.sev-kit-orca; mkdir -p "$ICI"; rm -f "$ICI/stop"
 RESTE="$ICI/reste-a-faire.txt"
 AVANT_PATH=$PATH
@@ -124,7 +125,7 @@ crash() {
 raccourci() {
   local n="Assistant Orca.command"; local f="$R/$n" vieux="$HOME/Desktop/$n"
   [ "$(uname)" = Darwin ] && [ ! -e "$f" ] && [ ! -f "$ICI/raccourci-refuse" ] || return 0
-  if [ -f "$ICI/raccourci-vu" ] && [ -f "$vieux" ]; then   # la version 3.9 le mettait sur le Bureau
+  if [ -f "$ICI/raccourci-vu" ] && [ -f "$vieux" ]; then   # une ancienne version le mettait sur le Bureau
     if oui "Le raccourci « Assistant Orca » est sur ton Bureau. Je le déplace dans $(court $R) ?"; then
       mkdir -p $R && mv -n "$vieux" "$f" && fait "raccourci déplacé." && open -R "$f"
     else touch "$ICI/raccourci-refuse"; fi
@@ -147,7 +148,7 @@ ajoute() { grep -qF "$2" "$1" 2>/dev/null || { printf '\n%s\n' "$2" >> "$1"; ech
 
 controle() {
 (
-V=3.9
+V=4.0
 C=docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 T=$(mktemp -d); touch $T/i $T/m $T/d $T/p; W=$T/w; mkdir $W
 ok() { echo "OK       $1"; }
@@ -622,7 +623,7 @@ f_M3() {
 cd $R/${PFX}modele-equipe-bots && mkdir -p docs/methode && (
   T=$(mktemp -d); D=$T/kit/docs
   git clone -q --depth 1 https://github.com/sevadata-service/sev_modele-equipe-bots.git "$T/kit" || { echo "ARRÊT : GitHub ne répond pas. Rien n'a été changé."; exit 1; }
-  grep -q '^Version 3.9 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 3.9 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
+  grep -q '^Version 4.0 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 4.0 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
   node "$T/kit/bots/mes-changements.mjs" maj "$D/methode" || exit 1
   cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" "$D/methode/crash-test-menu.mjs" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/
   if head -1 README.md 2>/dev/null | grep -q 'Nom du projet'; then cp "$T/kit/README.md" README.md; fi
@@ -636,7 +637,7 @@ cd $R/${PFX}modele-equipe-bots && mkdir -p docs/methode && (
 cd $R/${PFX}modele-equipe-bots
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
 git add -A
-git commit -m "Équipe de bots, version 3.9"
+git commit -m "Équipe de bots, version 4.0"
 git pull --no-rebase --no-edit -X ours origin main && git push origin main
     ) || { souci "l'envoi n'a pas marché. Le modèle est à jour sur ton Mac, mais pas encore sur GitHub."; return 1; }
   else echo "Pas envoyé : tes nouveaux projets partiront encore de l'ancienne version. Pour l'envoyer plus tard, relance-moi, je te le reproposerai."; fi
@@ -800,7 +801,7 @@ retiens() { printf '%s\n' $R "$PFX" > "$NOMS"; }
 dossier() {
   local l=() x; cherche
   if [ ${#TROUVES} -eq 0 ]; then
-    echo; echo "Je n'ai pas trouvé d'installation sur ce Mac. Tu en as une ailleurs ? Écris son dossier à la question suivante."
+    [ -n "$DIT" ] || { echo; echo "Je n'ai pas trouvé d'installation sur ce Mac. Tu en as une ailleurs ? Écris son dossier à la question suivante."; }
     nouveau; retiens; return
   fi
   for x in $TROUVES; do l+=("$(court ${x:h}), $(en_clair "${${x:t}%modele-equipe-bots}")"); done
@@ -819,19 +820,51 @@ dossier() {
   retiens
 }
 
+# pour le crash test et l'état : trouve l'installation sans rien demander, sauf s'il y en a plusieurs
+repere() {
+  local l=() x r= p=sev_; cherche
+  if [ ${#TROUVES} -eq 0 ]; then   # rien d'installé : le dossier de la dernière fois, sinon celui par défaut
+    if [ -f "$NOMS" ]; then r=$(sed -n 1p "$NOMS"); p=$(sed -n 2p "$NOMS"); fi
+    utilise "${r:-$HOME/Documents/sev_FactoryAI}" "$p"; return 0
+  fi
+  REP=1
+  if [ ${#TROUVES} -gt 1 ]; then
+    for x in $TROUVES; do l+=("$(court ${x:h}), $(en_clair "${${x:t}%modele-equipe-bots}")"); done
+    choix "J'ai trouvé plusieurs dossiers de travail. Lequel utiliser ?" $l
+  fi
+  x=${TROUVES[$REP]}; utilise ${x:h} "${${x:t}%modele-equipe-bots}"; retiens
+}
+# mise à jour demandée, mais rien à mettre à jour : 0 = on continue, 1 = retour au menu
+absente() {
+  local x
+  while true; do
+    choix "Je ne trouve aucune installation sur ce Mac." "Faire la première installation" "Elle est dans un autre dossier, je l'écris" "Revenir au menu"
+    case $REP in
+      1) MODE=neuf; DIT=1; return 0 ;;
+      2) lis_dossier; x=($DOS/*modele-equipe-bots(N/))
+         if [ ${#x} -gt 0 ]; then utilise $DOS "${${x[1]:t}%modele-equipe-bots}"; retiens; return 0; fi
+         souci "pas d'installation dans $(court $DOS)." ;;
+      3) return 1 ;;
+    esac
+  done
+}
+
 echo "${G}Kit de survie Orca, version $KITV : assistant d'installation${N}"
-echo "Je demande avant chaque action. Tu peux arrêter quand tu veux : je reprendrai où tu en es."
-dossier
-raccourci
+DIT=
+while true; do
+  choix "Que voulez-vous faire ?" "Mise à jour" "Première installation : tout installer, ou terminer ce qui manque, avec un projet d'essai" "Crash test : taux d'erreur, modèles, usine" "Voir seulement l'état" "Quitter"
+  case $REP in
+    1) MODE=maj; cherche
+       if [ ${#TROUVES} -eq 0 ] && [ ! -d $B/foreman ] && [ ! -d $B/avatar ]; then absente || continue; fi ;;
+    2) MODE=neuf ;;
+    3) repere; crash; quitte ;;
+    4) MODE=voir ;;
+    5) quitte ;;
+  esac
+  break
+done
+if [ $MODE = voir ]; then repere; else dossier; raccourci; fi
 regarde
-if [ -d $M ] || [ -d $B/foreman ] || [ -d $B/avatar ]; then
-  DIT="Mise à jour (conseillé)"; [ -z "$CODES" ] && DIT="Mise à jour : rien à faire, tout est en version $KITV"
-  choix "Une installation existe déjà sur ce Mac." "$DIT" "Première installation : terminer ce qui manque, avec un projet d'essai" "Crash test : taux d'erreur, modèles, usine" "Voir seulement l'état" "Quitter"
-  case $REP in 1) MODE=maj ;; 2) MODE=neuf ;; 3) crash; quitte ;; 4) MODE=voir ;; 5) quitte ;; esac
-else
-  choix "Je ne vois aucune installation dans $(court $R)." "Première installation (conseillé)" "Voir seulement l'état" "Quitter"
-  case $REP in 1) MODE=neuf ;; 2) MODE=voir ;; 3) quitte ;; esac
-fi
 if [ $MODE = voir ]; then echo; grep -v '^KIT\|^=== QUOI\|action(s) à faire' "$ICI/controle.txt"; exit 0; fi
 if [ $MODE = neuf ] && [ ! -d $R/${PFX}mon-essai ]; then echo "$(cat "$RESTE" 2>/dev/null) 6 12 13 14 15" > "$RESTE"; fi
 plan

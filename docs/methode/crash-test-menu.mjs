@@ -1,5 +1,5 @@
 // Crash test, le menu : il te demande qui tester et quoi, lance, note, et ouvre la page avec tes résultats.
-// Kit V3.9. Usage : node crash-test-menu.mjs   (sans rien d'autre, il pose les questions)
+// Kit V4.0. Usage : node crash-test-menu.mjs   (sans rien d'autre, il pose les questions)
 // Mode direct : --qui claude|usine|local|api  --reglages AC  --tests QT12345  --passages 3  --projets outils|traite|deux  --nom qwen9b  --modele <id>  --adresse <url/v1>  --oui
 // node crash-test-menu.mjs --page : ouvre seulement la page avec tous tes résultats
 // Clé d'une API : demandée à l'écran sans être affichée, ou variable CLE_API. Jamais écrite dans un fichier.
