@@ -1,6 +1,6 @@
-# Kit de survie Orca V3.9 : le guide
+# Kit de survie Orca V4.0 : le guide
 
-Version 3.9 du 01/01/2027 pour un Mac. Aucune connaissance technique demandée.
+Version 4.0 du 02/01/2027 pour un Mac. Aucune connaissance technique demandée.
 
 Deux façons de faire, même résultat :
 
@@ -9,7 +9,7 @@ Deux façons de faire, même résultat :
 
 ## Assistant d'installation
 
-**Un seul script pour tout : la première installation, la mise à jour et le crash test.** Il cherche ton dossier de travail, te demande s'il convient, puis avance avec toi. Tu choisis le dossier et le début des noms de tes projets.
+**Un seul script pour tout : la première installation, la mise à jour et le crash test.** Il te demande d'abord ce que tu veux faire, puis vérifie ton Mac et avance avec toi. Tu choisis le dossier et le début des noms de tes projets.
 
 Ouvre le Terminal (`Cmd` + `Espace`, écris `Terminal`, puis `Entrée`), colle cette ligne et appuie sur `Entrée` :
 
@@ -17,7 +17,7 @@ Ouvre le Terminal (`Cmd` + `Espace`, écris `Terminal`, puis `Entrée`), colle c
 zsh -c "$(curl -fsSL https://raw.githubusercontent.com/sevadata-service/sev_modele-equipe-bots/main/docs/methode/assistant-installation-orca.sh)"
 ```
 
-**Tu dois voir** `assistant d'installation`, puis une question sur ton dossier de travail, avec des choix numérotés. Tape le chiffre, puis `Entrée`.
+**Tu dois voir** `assistant d'installation`, puis `Que voulez-vous faire ?`, avec des choix numérotés. Tape le chiffre, puis `Entrée`.
 
 - **Il demande avant chaque action**, et avant tout envoi sur ton GitHub.
 - **Il vérifie après.** Si ça rate, tu choisis : réessayer, passer ou quitter.
@@ -82,7 +82,7 @@ Pour chaque nouveau projet : étapes 13 à 15.
 
 ```bash
 (
-V=3.9
+V=4.0
 C=docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 T=$(mktemp -d); touch $T/i $T/m $T/d $T/p; W=$T/w; mkdir $W
 ok() { echo "OK       $1"; }
@@ -448,7 +448,7 @@ mkdir -p ~/Documents/sev_FactoryAI && cd ~/Documents/sev_FactoryAI && (
 grep -oE '^Version [0-9.]+' ~/Documents/sev_FactoryAI/sev_modele-equipe-bots/docs/methode/consigne-foreman-creation-bots-natifs-orca.md
 ```
 
-**Tu dois voir** `Version 3.9`.
+**Tu dois voir** `Version 4.0`.
 
 **Sinon :** un numéro plus petit : fais MAJ 3. `No such file` : GitHub n'avait pas fini la copie. Attends un peu, lance `cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && git pull origin main`, puis recommence le 7.2.
 
@@ -750,7 +750,7 @@ Donne-moi les commandes pour ouvrir l'app sur mon Mac, une par une, avec ce que 
 
 **Fais :** relance la commande du contrôle de départ.
 
-**Tu dois voir**, à la fin : `Rien : tout est en version 3.9.`
+**Tu dois voir**, à la fin : `Rien : tout est en version 4.0.`
 
 **Sinon :** colle la ligne `KIT` sous le contrôle de départ : tes nouvelles actions s'affichent. Une ligne `A VOIR` ou `ABSENT` ne bloque rien.
 
@@ -847,7 +847,7 @@ echo "--- Projets dans Orca :"; orca repo list
 cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && mkdir -p docs/methode && (
   T=$(mktemp -d); D=$T/kit/docs
   git clone -q --depth 1 https://github.com/sevadata-service/sev_modele-equipe-bots.git "$T/kit" || { echo "ARRÊT : GitHub ne répond pas. Rien n'a été changé."; exit 1; }
-  grep -q '^Version 3.9 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 3.9 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
+  grep -q '^Version 4.0 ' "$D/methode/consigne-foreman-creation-bots-natifs-orca.md" || { echo "ARRÊT : la version 4.0 n'est pas encore sur GitHub. Rien n'a été changé."; exit 1; }
   node "$T/kit/bots/mes-changements.mjs" maj "$D/methode" || exit 1
   cp "$D"/methode/sev-kit2Survie-Orca-v2-pas-a-pas.* "$D/methode/assistant-installation-orca.sh" "$D/methode/crash-test-menu.mjs" docs/methode/ && cp "$D/exemple-fournitures-a-commander.html" docs/
   if head -1 README.md 2>/dev/null | grep -q 'Nom du projet'; then cp "$T/kit/README.md" README.md; fi
@@ -858,7 +858,7 @@ cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots && mkdir -p docs/methode && 
 
 Elle te pose une question si un essai est en cours, ou si la nouvelle version change le même passage que toi.
 
-**Tu dois voir** `Version 3.9 en place : 17 fichiers`, puis 7 lignes sur les consignes, `Les 7 bots ont leur consigne.`, et à la fin `Les garde-fous marchent : 12 essais sur 12.`
+**Tu dois voir** `Version 4.0 en place : 17 fichiers`, puis 7 lignes sur les consignes, `Les 7 bots ont leur consigne.`, et à la fin `Les garde-fous marchent : 12 essais sur 12.`
 
 **Sinon :**
 
@@ -872,7 +872,7 @@ Elle te pose une question si un essai est en cours, ou si la nouvelle version ch
 cd ~/Documents/sev_FactoryAI/sev_modele-equipe-bots
 git rm -q --cached --ignore-unmatch -- '*.DS_Store'
 git add -A
-git commit -m "Équipe de bots, version 3.9"
+git commit -m "Équipe de bots, version 4.0"
 git pull --no-rebase --no-edit -X ours origin main && git push origin main
 ```
 
@@ -939,7 +939,7 @@ Projet sev_mon-essai : sur une branche à part, compare .claude/settings.json, .
 
 **Fais :** relance la commande du contrôle de départ.
 
-**Tu dois voir**, à la fin : `Rien : tout est en version 3.9.`
+**Tu dois voir**, à la fin : `Rien : tout est en version 4.0.`
 
 **Sinon :** colle la ligne `KIT` sous le contrôle de départ : ce qui reste s'affiche. Une ligne `A VOIR` ou `ABSENT` ne bloque rien.
 
@@ -1248,4 +1248,4 @@ Avant de coller, retire tout ce qui ressemble à un mot de passe ou à une clé.
 - Les 9 commandes : [claude-mastery](https://github.com/naiersaidane/claude-mastery), installées avec [skills](https://github.com/vercel-labs/skills)
 - [Homebrew](https://brew.sh)
 - Z Code : [offre](https://docs.z.ai/devpack/overview), [installation](https://zcode.z.ai/en/docs/install). Mistral : [Vibe](https://docs.mistral.ai/vibe/code/cli/install-setup), [offres](https://mistral.ai/pricing). Tavily : [MCP](https://docs.tavily.com/documentation/mcp), [crédits](https://docs.tavily.com/documentation/api-credits). Pages lues le 26/12/2026
-- Les 7 bots : `consigne-foreman-creation-bots-natifs-orca.md`, version 3.9
+- Les 7 bots : `consigne-foreman-creation-bots-natifs-orca.md`, version 4.0
